@@ -124,7 +124,7 @@ export const FOOD_DICTIONARY_TR: Record<string, FoodDictionaryEntry> = {
   'grapefruit juice': {
     key: 'grapefruit juice',
     labelTr: 'Greyfurt Suyu',
-    shortGuidanceTr: 'Bağırsak CYP3A4 enzimini inhibe ederek ilaç plazma düzeyini ve toksisite riskini yükseltebilir; greyfurt tüketiminden kaçınılmalıdır.',
+    shortGuidanceTr: 'Bağırsak CYP3A4 enzimini geri dönüşümsüz baskılayarak ilaç düzeyini yükseltir; doz saatini ayırmak koruyucu değildir (~72 saat etki). Greyfurt ve turunç (Citrus aurantium) suyundan kaçınılmalıdır.',
     category: 'citrus'
   },
   'food high in potassium': {
@@ -231,15 +231,15 @@ export const FOOD_DICTIONARY_TR: Record<string, FoodDictionaryEntry> = {
   },
   'cranberry juice': {
     key: 'cranberry juice',
-    labelTr: 'Kızılcık (Turna Yemişi) Suyu',
-    shortGuidanceTr: 'CYP2C9/CYP3A4 etkileşimi veya antikoagülan etki artışı nedeniyle yüksek miktarda tüketimden kaçınılmalı, klinik izlem yapılmalıdır.',
-    category: 'citrus'
+    labelTr: 'Turna Yemişi (Cranberry) Suyu',
+    shortGuidanceTr: 'İnsan PK çalışmalarında belirgin CYP2C9/CYP3A4 inhibisyonu gösterilmemiştir; ancak yüksek hacimli (>1 L/gün) tüketimde S-varfarin PD duyarlılığı artabileceğinden varfarinde aşırı alımdan kaçınılmalıdır.',
+    category: 'other'
   },
   pomegranates: {
     key: 'pomegranates',
     labelTr: 'Nar / Nar Suyu',
-    shortGuidanceTr: 'Greyfurta benzer şekilde CYP3A4 metabolizmasını baskılayarak ilaç düzeyini yükseltebilir; birlikte tüketilmemelidir.',
-    category: 'citrus'
+    shortGuidanceTr: 'Kontrollü insan PK çalışmalarında (midazolam, flurbiprofen) greyfurt gibi CYP3A4/CYP2C9 inhibisyonu göstermemiştir; yalnızca varfarinde aşırı/ani tüketim değişikliğinde INR izlemi yeterlidir.',
+    category: 'other'
   },
   spinach: {
     key: 'spinach',

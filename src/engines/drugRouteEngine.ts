@@ -273,7 +273,7 @@ export function isOralOrEnteralRoute(route?: DrugRouteCode | string | null): boo
 }
 
 /**
- * GI emilim veya bağırsak duvarı (enterosit) CYP3A4 ilk-geçiş metabolizması gerektiren besin anahtarları.
+ * Oral GI emilim veya bağırsak duvarı (enterosit) ilk-geçiş etkileşimleri (greyfurt CYP3A4, süt şelasyonu, lif, nar/yeşil çay oral alımı).
  * Bailey et al. (CMAJ 2013): IV/IM/SC parenteral uygulamalar bağırsak ilk-geçişini atladığından bastırılır.
  */
 const GI_AND_GUT_CYP3A4_FOOD_KEYS = new Set<string>([

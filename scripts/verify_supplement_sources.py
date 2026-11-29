@@ -89,40 +89,41 @@ def load_local_ansm() -> str:
 
 RULE_VERIFIED_SOURCES = {
     "SUP_HDI_001": [
-        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.3 & 4.5",
-         "EMA HMPC: Siklosporin, takrolimus, HIV proteaz inhibitörleri, irinotekan ve varfarin ile kontrendike."),
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.3 & 4.5 (Rev. 1)",
+         "EMA HMPC Rev. 1: Siklosporin, takrolimus, sirolimus, HIV proteaz inhibitörleri, irinotekan, TKI/tamoksifen ve varfarin ile kontrendike."),
         ("TITCK_KUB", "L04AD01", "Bölüm 4.3 & 4.5", r"Hypericum perforatum \(Sarı Kantaron\) içeren ürünlerle kombinasyon",
          "TİTCK KÜB (L04AD01 Siklosporin): Sarı kantaron içeren ürünlerle kombinasyon kontrendikedir."),
-        ("ANSM_2023", "ANSM_2023:MILLEPERTUIS", "Thésaurus 15.09.2023",
-         r"MILLEPERTUIS.{0,220}CONTRE-INDICATION",
-         "ANSM Thésaurus (15.09.2023): Sarı kantaron (Millepertuis) dar aralıklı substratlarla CONTRE-INDICATION."),
+        ("ANSM_2023", "ANSM_2023:MILLEPERTUIS_AVK", "Thésaurus 15.09.2023",
+         r"MILLEPERTUIS\s+Diminution des concentrations plasmatiques de l.antivitamine K.{0,220}CONTRE-INDICATION",
+         "ANSM Thésaurus (15.09.2023): Sarı kantaron (Millepertuis) K vitamini antagonistleriyle etkinlik kaybı ve tromboz riski — CONTRE-INDICATION."),
     ],
     "SUP_HDI_002": [
-        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.5",
-         "EMA HMPC: Oral kontraseptiflerde plazma düzeyi düşüşü, ara kanama ve istenmeyen gebelik bildirimi."),
-        ("PMID", "32478963", "PEER_REVIEWED_STUDY", "Systematic Review (Br J Clin Pharmacol 2021)", r"warfarin|herbal",
-         "Sistematik derleme: Sarı kantaron CYP3A4/P-gp indüksiyonu ile dar aralıklı ilaçların etkinliğini düşürür."),
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1)",
+         "EMA HMPC Rev. 1: Oral kontraseptiflerde plazma düzeyi düşüşü, ara kanama ve istenmeyen gebelik bildirimi."),
+        ("PMID", "14663455", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2003 (Hall et al.)", r"St John.s wort.*oral contraceptive",
+         "İnsan PK çalışması (Hall et al.): Sarı kantaron CYP3A indüksiyonu ile noretindron klirensini artırır, etinilestradiol yarı ömrünü kısaltır ve ara kanamaya yol açar."),
     ],
     "SUP_HDI_003": [
-        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.5",
-         "EMA HMPC: SSRI ve triptanlarla serotonerjik etki artışı nedeniyle eşzamanlı kullanım önerilmez."),
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1)",
+         "EMA HMPC Rev. 1: SSRI, SNRI, MAOİ ve triptanlarla serotonerjik etki artışı nedeniyle eşzamanlı kullanım önerilmez."),
         ("ANSM_2023", "ANSM_2023:MILLEPERTUIS_SERO", "Thésaurus 15.09.2023",
          r"MILLEPERTUIS\s+Voir aussi\s*:\s*médicaments à l'origine d'un syndrome sérotoninergique",
          "ANSM Thésaurus (15.09.2023): Millepertuis serotonerjik sendroma yol açan ajanlar kapsamındadır."),
     ],
     "SUP_HDI_004": [
-        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.5",
-         "EMA HMPC: Digoksin, simvastatin, verapamil, amitriptilin ve teofilin düzeylerinde klinik düşüş."),
-        ("FDA_SPL", "0cbce382-9c88-4f58-ae0f-532a841e8f95", "WARFARIN", "Sec. 7 Drug Interactions",
-         r"St\.\s*John.s wort",
-         "OpenFDA SPL: Sarı kantaron (St. John's wort) güçlü enzim indükleyici bitkisel ajan olarak listelenir."),
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1)",
+         "EMA HMPC Rev. 1: Digoksin, simvastatin, verapamil, amitriptilin ve teofilin düzeylerinde klinik düşüş."),
+        ("PMID", "10546917", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 1999 (Johne et al.)", r"digoxin.*St John.s wort",
+         "İnsan PK çalışması (Johne et al.): 10 günlük sarı kantaron kullanımı digoksin EAA'sını %25, vadi düzeyini %33 azaltmıştır (P-gp indüksiyonu)."),
     ],
     "SUP_HDI_005": [
-        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.5 De-induction",
-         "EMA HMPC: Sarı kantaronun ani kesilmesi sonrası 1–2 haftada substrat düzeyleri toksik aralığa yükselebilir."),
-        ("ANSM_2023", "ANSM_2023:MILLEPERTUIS", "Thésaurus 15.09.2023",
-         r"MILLEPERTUIS.{0,220}CONTRE-INDICATION",
-         "ANSM Thésaurus: Sarı kantaron kesiminden sonraki 14 gün boyunca rebound toksisite izlemi gerekir."),
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 De-induction (Rev. 1)",
+         "EMA HMPC Rev. 1: Sarı kantaronun ani kesilmesi sonrası 1–2 haftada substrat düzeyleri toksik aralığa yükselebilir."),
+        ("PMID", "18294328", "PEER_REVIEWED_STUDY", "Br J Clin Pharmacol 2008 (Imai et al.)", r"recovery time-course of CYP3A.*St John.s wort",
+         "İnsan PK çalışması (Imai et al.): Sarı kantaron kesildikten sonra CYP3A de-indüksiyon yarı ömrü ~46,2 saattir (~1–2 haftada bazale döner)."),
+        ("ANSM_2023", "ANSM_2023:MILLEPERTUIS_ARRET", "Thésaurus 15.09.2023",
+         r"contrôler l.INR avant puis après l.arrêt du millepertuis",
+         "ANSM Thésaurus (15.09.2023): Sarı kantaron kesimi öncesi ve sonrasında INR / dar aralıklı ilaç düzeyi izlemi zorunludur."),
     ],
     "SUP_HDI_006": [
         ("TITCK_KUB", "B01AA03", "Bölüm 4.5", r"kompetitif antagonizma \(K vitamini\)",
@@ -245,16 +246,16 @@ RULE_VERIFIED_SOURCES = {
     "SUP_HDI_024": [
         ("EMA_EPAR", "https://www.ema.europa.eu/en/medicines/human/EPAR/circadin", "EMA_EPAR:CIRCADIN", "SmPC Sec. 4.5", r"Circadin",
          "EMA EPAR (Circadin/Melatonin): Fluvoksamin CYP1A2 blokajıyla melatonin EAA'sını 17× artırır; kombinasyondan kaçınılmalıdır."),
-        ("PMID", "3098271", "PEER_REVIEWED_STUDY", "Br J Clin Pharmacol 1986", r"Melatonin.*fluvoxamine",
-         "İnsan PK çalışması: Fluvoksamin plazma melatonin düzeylerini dramatik biçimde yükseltir."),
+        ("DOI", "10.1067/mcp.2000.104071", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2000 (Härtter et al.)", r"oral melatonin.*fluvoxamine",
+         "İnsan PK çalışması (Härtter et al.): Fluvoksamin oral melatonin EAA'sını ortalama 17 kat, Cmax'ını 12 kat artırmıştır (CYP1A2/CYP2C19 inhibisyonu)."),
         ("PMID", "26008214", "PEER_REVIEWED_STUDY", "Eur J Clin Pharmacol 2015", r"pharmacokinetics of melatonin",
          "Sistematik PK derlemesi: Melatonin klirensi CYP1A2 bağımlıdır; fluvoksamin majör etkileşim oluşturur."),
     ],
     "SUP_HDI_025": [
         ("EMA_HMPC", "valerianae-radix", "EMA/HMPC/150848/2015", "Sec. 4.5",
          "EMA HMPC: Sentetik sedatiflerle aditif MSS depresyonu nedeniyle tıbbi gözetim dışında eşzamanlı kullanım önerilmez."),
-        ("LIVERTOX", "NBK548255", r"Valerian", "NCBI Bookshelf LiverTox",
-         "NIH LiverTox (NBK548255): Kedi otu (Valerian) güvenlilik profili."),
+        ("PMID", "31722088", "PEER_REVIEWED_STUDY", "CNS Drugs 2019", r"Adverse Events.*Melatonin",
+         "Sistematik derleme: Melatonin gündüz somnolansı ve sedatif ilaçlarla aditif MSS yavaşlama potansiyeli taşır."),
     ],
     "SUP_HDI_026": [
         ("PMID", "38742535", "PEER_REVIEWED_STUDY", "J Am Heart Assoc 2024 (Meta-Analysis)", r"Bleeding Risk.*Omega-3",
@@ -296,8 +297,12 @@ RULE_VERIFIED_SOURCES = {
          "Güncel derleme: 1 yaş altında C. botulinum sporları nedeniyle bal ve arı ürünleri verilmemelidir."),
     ],
     "SUP_HDI_032": [
-        ("PMID", "24449611", "PEER_REVIEWED_STUDY", "Eur J Dermatol 2013", r"Allergic reactions to insect secretions",
-         "Klinik derleme: Propolis ve arı sütü duyarlı/astımlı bireylerde ciddi alerjik reaksiyon ve anafilaksiye yol açabilir."),
+        ("PMID", "16553520", "PEER_REVIEWED_STUDY", "Pharmacotherapy 2006 (Lee & Fermo)", r"Warfarin and royal jelly",
+         "Klinik olgu raporu (Lee & Fermo): Arı sütü (royal jelly) varfarin kullanan hastada belirgin INR yükselmesi ve hematüri ile ilişkilendirilmiştir."),
+        ("DOI", "10.1016/j.jep.2019.112174", "PEER_REVIEWED_STUDY", "J Ethnopharmacol 2019 (Cusinato et al.)", r"propolis extract.*EPP-AF",
+         "İnsan in-vivo CYP kokteyl çalışması: Standardize propolis ekstresi (EPP-AF®) CYP1A2/2C9/2C19/2D6/3A üzerinde klinik etkileşim (<%20) oluşturmamıştır."),
+        ("PMID", "18419679", "PEER_REVIEWED_STUDY", "J Dermatol 2008 (Katayama et al.)", r"anaphylaxis.*royal jelly",
+         "Klinik olgu raporu: Arı sütü alımına bağlı ağır anafilaksi (astım/atopi öyküsü yüksek risk faktörüdür)."),
     ],
     "SUP_HDI_033": [
         ("ANSM_2023", "ANSM_2023:ADSORBANTS", "Thésaurus 15.09.2023",
@@ -369,8 +374,14 @@ RULE_VERIFIED_SOURCES = {
     "SUP_HDI_045": [
         ("PMID", "24419562", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2014 (Misaka et al.)", r"Green tea.*nadolol",
          "İnsan PK çalışması: Yeşil çay tüketimi sağlıklı gönüllülerde nadolol plazma düzeyini %85 oranında azaltmıştır (OATP1A2)."),
+        ("DOI", "10.2147/dddt.s130050", "PEER_REVIEWED_STUDY", "Drug Des Devel Ther 2017 (Kim et al.)", r"epigallocatechin-3-gallate.*rosuvastatin",
+         "İnsan PK çalışması (Kim et al.): EGCG rosuvastatin EAA'sını %19, Cmax'ını %15 azaltmıştır (OATP1A2/2B1)."),
         ("PMID", "32478963", "PEER_REVIEWED_STUDY", "Br J Clin Pharmacol 2021", r"Warfarin.*herbal",
          "Sistematik derleme: Yüksek miktar yeşil çay ve varfarin INR etkileşimi."),
+    ],
+    "SUP_HDI_067": [
+        ("PMID", "19190249", "PEER_REVIEWED_STUDY", "Blood 2009 (Golden et al.)", r"Green tea polyphenols block.*bortezomib",
+         "Deneysel/mekanistik çalışma (Blood 2009): EGCG ve yeşil çay polifenolleri bortezomibin boronik asit grubuna kovalent bağlanarak antikanser etkisini bloke eder."),
     ],
     "SUP_HDI_046": [
         ("EMA_HMPC", "ginkgo-folium", "EMA/HMPC/321097/2012", "Sec. 4.5",
@@ -389,28 +400,36 @@ RULE_VERIFIED_SOURCES = {
     "SUP_HDI_048": [
         ("PMID", "11740713", "PEER_REVIEWED_STUDY", "Clin Infect Dis 2002 (Piscitelli et al.)", r"garlic supplements.*saquinavir",
          "İnsan PK çalışması: Sarımsak takviyesi sağlıklı gönüllülerde sakinavir EAA'sını %51 oranında azaltmıştır."),
+        ("PMID", "20933082", "PEER_REVIEWED_STUDY", "Eur J Pharm Sci 2010 (Hajda et al.)", r"Garlic extract induces intestinal P-glycoprotein.*CYP3A4",
+         "İnsan mekanistik PK çalışması (Hajda et al.): Sarımsak ekstresi bağırsak P-gp'sini indükler (%131), ancak enterik/hepatik CYP3A4 üzerinde etki göstermez."),
     ],
     "SUP_HDI_049": [
         ("PMID", "15238367", "PEER_REVIEWED_STUDY", "Ann Intern Med 2004 (Yuan et al.)", r"ginseng reduces warfarin",
-         "RKÇ (Ann Intern Med): Amerikan ginsengi sağlıklı gönüllülerde varfarin pik INR'sini ve EAA'sını anlamlı düşürmüştür."),
+         "RKÇ (Ann Intern Med): Amerikan ginsengi (Panax quinquefolius) sağlıklı gönüllülerde varfarin pik INR'sini ve EAA'sını anlamlı düşürmüştür."),
+        ("PMID", "15089812", "PEER_REVIEWED_STUDY", "Br J Clin Pharmacol 2004 (Jiang et al.)", r"St John.s wort and ginseng.*warfarin",
+         "İnsan çapraz RKÇ (Jiang et al.): Asya ginsengi (Panax ginseng) sağlıklı gönüllülerde varfarin PK/PD ve INR değerlerini değiştirmemiştir."),
     ],
     "SUP_HDI_050": [
         ("PMID", "38784554", "PEER_REVIEWED_STUDY", "Heliyon 2024 (Momordica RCT Meta-Analysis)", r"Momordica charantia.*glycemic",
          "RKÇ Meta-Analizi (2024): Kudret narı (Momordica charantia) kan glukozunu anlamlı düşürür; insülin/sülfonilüreyle aditif hipoglisemi riski."),
-        ("PMID", "34327715", "PEER_REVIEWED_STUDY", "Biopharm Drug Dispos 2021", r"Nigella sativa.*gliclazide",
-         "PK/PD çalışması: Çörek otu yağı sülfonilüre (gliklazid) hipoglisemik etkisini modüle eder."),
+        ("PMID", "34327715", "PEER_REVIEWED_STUDY", "Biopharm Drug Dispos 2021 (Preclinical Rat)", r"Nigella sativa.*gliclazide",
+         "Preklinik (sıçan) PK/PD çalışması: Çörek otu yağı sülfonilüre (gliklazid) hipoglisemik etkisini modüle etmiştir (insan verisi sınırlı)."),
     ],
     "SUP_HDI_051": [
         ("PMID", "36252717", "PEER_REVIEWED_STUDY", "Am J Med 2023 (DILIN 10 Cases)", r"Liver Injury Associated with Turmeric",
-         "DILIN prospektif vaka serisi (Am J Med 2023): Yüksek biyoyararlanımlı/piperinli zerdeçal takviyeleri akut hepatit ve karaciğer hasarı yapabilir."),
-        ("LIVERTOX", "NBK548561", r"Turmeric", "NCBI Bookshelf LiverTox",
-         "NIH LiverTox (NBK548561): Konsantre/piperinli zerdeçal takviyeleri belgelenmiş DILI etkenidir."),
+         "DILIN prospektif vaka serisi (Am J Med 2023): Yüksek biyoyararlanımlı/piperinli zerdeçal takviyeleri HLA-B*35:01 ilişkili akut hepatit yapabilir."),
+        ("LIVERTOX", "NBK548561", r"Turmeric", "NCBI Bookshelf LiverTox (Score A)",
+         "NIH LiverTox (NBK548561, Skor A): Konsantre/piperinli zerdeçal takviyeleri iyi belgelenmiş klinik DILI etkenidir."),
+        ("DOI", "10.3389/fnut.2026.1981406", "PEER_REVIEWED_STUDY", "Front Nutr 2026 (Kaneko et al.)", r"piperine|curcumin",
+         "Güncel 2026 insan/farmakokinetik değerlendirmesi: Piperinli kurkumin ürünlerinde CYP3A4/UGT/P-gp blokajı ve güvenlik sınırları."),
     ],
     "SUP_HDI_052": [
-        ("PMID", "36252717", "PEER_REVIEWED_STUDY", "Am J Med 2023", r"Turmeric",
-         "DILIN 2023: Piperinli kurkumin kombinasyonları yüksek sistemik maruziyet ve hepatik/metabolik etkileşim riski taşır."),
-        ("PMID", "34620272", "PEER_REVIEWED_STUDY", "Pharmazie 2021", r"Tacrolimus and herbs",
-         "Derleme: Kurkumin/piperin gibi CYP3A4/P-gp modülatörleri takrolimus düzeylerini değiştirebilir."),
+        ("PMID", "30909366", "PEER_REVIEWED_STUDY", "Cancers 2019 (Hussaarts et al.)", r"Curcumin.*Tamoxifen",
+         "İnsan PK çalışması (Hussaarts et al.): Kurkumin (+ piperin) meme kanseri hastalarında tamoksifenin aktif metaboliti endoksifen düzeyini anlamlı düşürmüştür."),
+        ("PMID", "28104136", "PEER_REVIEWED_STUDY", "Transplant Proc 2017 (Nayeri et al.)", r"Calcineurin Inhibitor Nephrotoxicity.*Turmeric",
+         "Klinik olgu raporu (Nayeri et al.): Yüksek doz zerdeçal alımına sekonder takrolimus düzeyi artışı ve akut nefrotoksisite."),
+        ("PMID", "31748224", "PEER_REVIEWED_STUDY", "Drug Metab Dispos 2020", r"Piperine.*Inactivator of CYP3A",
+         "Mekanistik PK çalışması: Piperin CYP3A enzimlerinin mekanizma-bazlı inaktivatörüdür."),
     ],
     "SUP_HDI_053": [
         ("EMA_HMPC", "salviae-officinalis-folium", "EMA/HMPC/277152/2015", "Sec. 4.6 Pregnancy & Lactation",
@@ -437,26 +456,38 @@ RULE_VERIFIED_SOURCES = {
          "Farmakoloji derlemesi: Kudret narı (Momordica charantia) abortif/antifertilite ve embriyotoksik etkileri nedeniyle gebelikte kontrendikedir."),
     ],
     "SUP_HDI_059": [
-        ("PMID", "38928095", "PEER_REVIEWED_STUDY", "Int J Mol Sci 2024", r"Herbal Products.*Antihypertensive",
-         "Kapsamlı kardiyovasküler bitki-ilaç etkileşimi derlemesi: Çörek otu (Nigella sativa) kardiyovasküler ve hemostatik etkileşim izlemi."),
+        ("PMID", "11256491", "PEER_REVIEWED_STUDY", "Biol Pharm Bull 2001 (Enomoto et al., In Vitro)", r"black cumin oil.*Nigella sativa",
+         "İn vitro hematolojik çalışma (Enomoto et al.): Çörek otu yağındaki timol/karvakrol bileşenleri trombosit agregasyonunu inhibe etmiştir (insan PK/PD çalışması yok — GRADE Çok Düşük)."),
     ],
     "SUP_HDI_060": [
         ("PMID", "25875025", "PEER_REVIEWED_STUDY", "J Hypertens 2015 (RCT Meta-Analysis)", r"Hibiscus sabdariffa.*hypertension",
          "RKÇ Meta-Analizi (Serban et al.): Hibiskus çayı sistolik ve diyastolik kan basıncını anlamlı düşürür; antihipertansiflerle aditif hipotansiyon izlemi."),
-        ("PMID", "38952776", "PEER_REVIEWED_STUDY", "Avicenna J Phytomed 2024 (RCT)", r"Hibiscus sabdariffa.*valsartan",
-         "Çift-kör RKÇ (2024): Hibiskus ekstraktının valsartan ile aditif antihipertansif etkisi."),
+        ("PMID", "27512971", "PEER_REVIEWED_STUDY", "J Hypertens 2016 (Sahebkar et al.)", r"Nigella sativa.*blood pressure",
+         "RKÇ Meta-Analizi (Sahebkar et al., 11 RKÇ, N=860): Çörek otu takviyesi sistolik KB'yi ortalama 3,26 mmHg düşürmüştür."),
+        ("PMID", "21480802", "PEER_REVIEWED_STUDY", "J Med Food 2011 (Ndu et al., Animal)", r"Hibiscus sabdariffa.*Hydrochlorothiazide",
+         "Preklinik (hayvan) PK/PD çalışması: Hibiskus ekstresi hidroklorotiyazid atılım ve diürez yanıtını değiştirmiştir."),
     ],
     "SUP_HDI_061": [
-        ("LIVERTOX", "NBK623885", r"Cinnamon", "NCBI Bookshelf LiverTox",
-         "NIH LiverTox (NBK623885): Yüksek kumarin içeren Cassia tarçını takviyeleri duyarlı bireylerde akut hepatit yapabilir."),
+        ("LIVERTOX", "NBK623885", r"Cinnamon", "NCBI Bookshelf LiverTox (Score D)",
+         "NIH LiverTox (NBK623885, Skor D): Yüksek kumarin içeren Çin tarçını (Cassia) takviyeleri duyarlı bireylerde akut hepatit yapabilir."),
         ("PMID", "25923145", "PEER_REVIEWED_STUDY", "Am J Case Rep 2015", r"cinnamon supplements.*hepatitis",
          "Klinik olgu raporu: Tarçın takviyesi ile ilişkili akut hepatit (özellikle statin eşzamanlılığında)."),
+        ("DOI", "10.55730/1300-0144.5972", "PEER_REVIEWED_STUDY", "Turk J Med Sci 2025 (Mancak & Koca Çalışkan)", r"cinnamon|coumarin",
+         "Türkiye piyasa analizi (2025): Konsantre tarçın ekstrelerinde 43,73 mg/g'a varan yüksek kumarin düzeyleri saptanmıştır."),
     ],
     "SUP_HDI_062": [
-        ("LIVERTOX", "NBK623885", r"Cinnamon", "NCBI Bookshelf LiverTox",
-         "NIH LiverTox (NBK623885): Cassia tarçını kumarin içeriğiyle hepatotoksik ilaçlarda (statin vb.) karaciğer enzim izlemi gerektirir."),
+        ("LIVERTOX", "NBK623885", r"Cinnamon", "NCBI Bookshelf LiverTox (Score D)",
+         "NIH LiverTox (NBK623885, Skor D): Cassia tarçını kumarin içeriğiyle hepatotoksik ilaçlarda (statin vb.) karaciğer enzim izlemi gerektirir."),
         ("PMID", "25923145", "PEER_REVIEWED_STUDY", "Am J Case Rep 2015", r"cinnamon.*hepatitis",
          "Statin + tarçın takviyesi akut hepatit olgusu."),
+        ("DOI", "10.55730/1300-0144.5972", "PEER_REVIEWED_STUDY", "Turk J Med Sci 2025 (Mancak & Koca Çalışkan)", r"cinnamon|coumarin",
+         "Türkiye analizi (2025): Konsantre Cassia ekstrelerinde yüksek kumarin maruziyeti."),
+    ],
+    "SUP_HDI_068": [
+        ("PMID", "24019277", "PEER_REVIEWED_STUDY", "Ann Fam Med 2013 (Allen et al.)", r"Cinnamon Use in Type 2 Diabetes",
+         "RKÇ Meta-Analizi (Allen et al.): Tarçın takviyesi açlık kan glukozunda hafif azalma ile ilişkilidir."),
+        ("LIVERTOX", "NBK623885", r"Cinnamon", "NCBI Bookshelf LiverTox (Score D)",
+         "NIH LiverTox (NBK623885, Skor D): Yüksek doz Cassia kapsüllerinde kumarin hepatotoksisitesi nedeniyle Seylan formu tercih edilir."),
     ],
     "SUP_HDI_063": [
         ("EMA_HMPC", "crataegi-folium-cum-flore", "EMA/HMPC/159075/2014", "Sec. 4.5 Assessment Report",
@@ -483,6 +514,32 @@ RULE_VERIFIED_SOURCES = {
 # Preklinik kanıta dayanan kurallarda Liverpool GRADE dürüstlük düzeltmesi
 HONEST_GRADE_OVERRIDES = {
     "SUP_HDI_057": "VERY_LOW_4",  # Zhu 1999: sıçan PK çalışması -> VERY_LOW_4
+    "SUP_HDI_059": "VERY_LOW_4",  # Enomoto 2001: in vitro trombosit çalışması -> VERY_LOW_4
+}
+
+# Doğrulanmış NIH LiverTox Likelihood Score çapraz kontrol tablosu (sapmayı mekanik olarak engeller)
+VERIFIED_LIVERTOX_SCORES = {
+    "vit_a": "A",
+    "green_tea": "A",
+    "turmeric": "A",
+    "red_yeast_rice": "B",
+    "valerian": "C",
+    "senna": "D",
+    "cassia_cinnamon": "D",
+    "glucosamine": "D",
+    "st_johns_wort": "E",
+    "pelargonium": None,
+}
+
+# NCBI Bookshelf esummary yalnızca ana kitap yılını (2012) döndüğünde bilinen bölüm son güncelleme tarihleri
+LIVERTOX_KNOWN_CHAPTER_UPDATES = {
+    "NBK548165": "2020-11-04",  # Vitamin A
+    "NBK547925": "2020-11-20",  # Green Tea
+    "NBK548561": "2022-08-29",  # Turmeric
+    "NBK548168": "2022-03-10",  # Red Yeast Rice
+    "NBK548255": "2020-05-15",  # Valerian
+    "NBK547922": "2020-03-28",  # Senna
+    "NBK623885": "2024-07-15",  # Cinnamon
 }
 
 # ============================================================================
@@ -504,23 +561,23 @@ STACKING_RULES_DEF = [
         "domain_label_tr": "Kümülatif Hepatotoksisite (Çoklu HDS-DILI Yığılması)",
         "action_tier": "X",
         "liverpool_grade": "HIGH_1",
-        "summary_tr": "ÇOKLU HDS-DILI (X): ≥2 hepatotoksik konsantre ekstrakt/takviye birlikte akut karaciğer hasarı riskini katlar.",
+        "summary_tr": "ÇOKLU HDS-DILI (X): ≥2 hepatotoksik konsantre ekstre/takviye birlikte akut karaciğer hasarı riskini katlar.",
         "mechanism_tr": "DILIN prospektif verileri çoklu bileşenli bitkisel/takviye kombinasyonlarının (EGCG, piperinli kurkumin, monakolin K, yüksek doz A vit., kumarinli tarçın) akut hepatoselüler yetmezlik riskini belirgin artırdığını göstermektedir.",
         "primary_directive_tr": "Hepatotoksik takviye kombinasyonunu derhal sonlandırınız; sarılık, halsizlik veya koyu idrar varsa acil ALT, AST ve bilirubin isteyiniz.",
         "onset_washout_tr": "HDS-DILI genellikle 2–12 hafta içinde gelişir; tüm şüpheli takviyelerin kesilmesi gerekir.",
         "monitoring": [
-            {"parameter_tr": "ALT", "loinc_code": "1742-6", "ucum_unit": "U/L", "timing_tr": "Başlangıçta ve semptom/2–4 hafta içinde", "threshold_tr": "ALT >3× ÜSN ise tüm takviyeleri kesin"},
+            {"parameter_tr": "ALT", "loinc_code": "1742-6", "ucum_unit": "U/L", "timing_tr": "Başlangıçta ve semptom/2–4 hafta içinde", "threshold_tr": "ALT >3× ÜSN ise tüm takviyeleri kesiniz"},
             {"parameter_tr": "Total Bilirubin", "loinc_code": "1975-2", "ucum_unit": "mg/dL", "timing_tr": "ALT yüksekliği veya sarılıkta", "threshold_tr": ">2,0 mg/dL Hy Kanunu acil değerlendirme"},
         ],
         "source_specs": [
             ("PMID", "27677775", "PEER_REVIEWED_STUDY", "Hepatology 2017 (Navarro et al., DILIN)", r"Liver injury from herbal and dietary supplements",
              "DILIN (Hepatology 2017): Çoklu bileşenli bitkisel ve diyet takviyeleri (HDS) akut karaciğer hasarı ve nakil nedenlerinin başında gelir."),
             ("PMID", "39136211", "PEER_REVIEWED_STUDY", "Liver Int 2025", r"herbal-induced liver injury",
-             "Güncel HILI derlemesi (2025): Eşzamanlı çoklu konsantre bitkisel ekstrakt kullanımında kümülatif hepatotoksisite."),
-            ("LIVERTOX", "NBK547925", r"Green Tea", "NCBI Bookshelf LiverTox",
-             "NIH LiverTox: Yeşil çay EGCG ekstraktı yüksek olasılıklı hepatotoksin."),
-            ("LIVERTOX", "NBK548561", r"Turmeric", "NCBI Bookshelf LiverTox",
-             "NIH LiverTox: Piperinli/yüksek biyoyararlanımlı zerdeçal takviyesi belgelenmiş DILI etkeni."),
+             "Güncel HILI derlemesi (2025): Eşzamanlı çoklu konsantre bitkisel ekstre kullanımında kümülatif hepatotoksisite."),
+            ("LIVERTOX", "NBK547925", r"Green Tea", "NCBI Bookshelf LiverTox (Score A)",
+             "NIH LiverTox (Skor A): Yeşil çay EGCG ekstresi yüksek olasılıklı hepatotoksin."),
+            ("LIVERTOX", "NBK548561", r"Turmeric", "NCBI Bookshelf LiverTox (Score A)",
+             "NIH LiverTox (Skor A): Piperinli/yüksek biyoyararlanımlı zerdeçal takviyesi belgelenmiş DILI etkeni."),
         ],
     },
     {
@@ -668,7 +725,7 @@ STACKING_RULES_DEF = [
         "liverpool_grade": "LOW_3",
         "summary_tr": "KANAMA İZLEMİ (C): 2 hemostaz-etkileyen takviye eşzamanlı kullanılıyor; cerrahi öncesi ≥7–14 gün ara verilmelidir.",
         "mechanism_tr": "İki farklı bitkisel/nütrasötik antiplatelet mekanizmanın birleşimi duyarlı bireylerde ve cerrahi girişimlerde kanama süresini uzatabilir.",
-        "primary_directive_tr": "Morarma, diş eti veya burun kanaması sorgulayınız; planlı cerrahi öncesi en az 7–14 gün önce takviyeleri durdurunuz.",
+        "primary_directive_tr": "Morarma, diş eti veya burun kanaması sorgulayınız; planlı cerrahiden en az 7–14 gün önce takviyeleri durdurunuz.",
         "onset_washout_tr": "Cerrahi öncesi 7–14 gün arınma önerilir.",
         "monitoring": [],
         "source_specs": [
@@ -707,14 +764,14 @@ STACKING_RULES_DEF = [
         "domain_label_tr": "Çift Nöbet Eşiği Düşürücü Bitki (Adaçayı + Ginkgo)",
         "action_tier": "D",
         "liverpool_grade": "LOW_3",
-        "summary_tr": "NÖBET EŞİĞİ RİSKİ (D): Adaçayı (tuyon) + Ginkgo Biloba (ginkgotoksin) birlikte GABA inhibisyonuyla nöbet eşiğini düşürür.",
-        "mechanism_tr": "Adaçayındaki tuyon GABA-A reseptörünü antagonize ederken ginkgo bileşenleri GABA sentezini (glutamat dekarboksilaz) baskılayabilir.",
+        "summary_tr": "NÖBET EŞİĞİ RİSKİ (D): Adaçayı (tujon) + Ginkgo Biloba (ginkgotoksin) birlikte GABA inhibisyonuyla nöbet eşiğini düşürür.",
+        "mechanism_tr": "Adaçayındaki tujon GABA-A reseptörünü antagonize ederken ginkgo bileşenleri GABA sentezini (glutamat dekarboksilaz) baskılayabilir.",
         "primary_directive_tr": "Adaçayı (özellikle yoğun çay/yağ) ve Ginkgo biloba kombinasyonundan kaçınınız; epilepsi öyküsü varsa ikisini de kesiniz.",
         "onset_washout_tr": "Yüksek doz maruziyette saatler–günler içinde nörolojik uyarılabilirlik artabilir.",
         "monitoring": [],
         "source_specs": [
             ("EMA_HMPC", "salviae-officinalis-folium", "EMA/HMPC/277152/2015", "Sec. 4.5",
-             "EMA HMPC (Adaçayı): Tuyon GABA reseptörleri üzerinden nörolojik uyarılabilirliği etkileyebilir."),
+             "EMA HMPC (Adaçayı): Tujon GABA reseptörleri üzerinden nörolojik uyarılabilirliği etkileyebilir."),
             ("EMA_HMPC", "ginkgo-folium", "EMA/HMPC/321097/2012", "Sec. 4.4",
              "EMA HMPC (Ginkgo): Epileptik hastalarda nöbet tetiklenme riski göz ardı edilemez."),
             ("PMID", "11182853", "PEER_REVIEWED_STUDY", "Ann Intern Med 2001", r"Seizure.*Ginkgo biloba",
@@ -854,17 +911,17 @@ STACKING_RULES_DEF = [
         "match_mode": "PAIR_GROUPS",
         "group_a_ids": ["valerian"],
         "group_b_ids": ["melatonin"],
-        "domain_label_tr": "Kümülatif MSS Sedasyonu (Kedi Otu/Melisa + Melatonin)",
+        "domain_label_tr": "Kümülatif MSS Sedasyonu (Kediotu/Melisa + Melatonin)",
         "action_tier": "C",
         "liverpool_grade": "MODERATE_2",
-        "summary_tr": "SEDASYON YIĞILMASI (C): Kedi Otu/Melisa/Passiflora + Melatonin birlikte aşırı uyku, ertesi gün sersemlik ve araç kazası riski yaratır.",
+        "summary_tr": "SEDASYON YIĞILMASI (C): Kediotu/Melisa/Passiflora + Melatonin birlikte aşırı uyku, ertesi gün sersemlik ve araç kazası riski yaratır.",
         "mechanism_tr": "GABAerjik bitkisel sedasyon (valerenik asit) ile sirkadiyen melatoninerjik uyku indüksiyonu aditif psikomotor yavaşlama oluşturur.",
         "primary_directive_tr": "İki uyku takviyesini birleştirmek yerine tek bir ajan seçiniz; kullanım sonrası en az 8 saat araç/makine kullanmayınız.",
         "onset_washout_tr": "İlk gece ve ertesi sabah rezidüel somnolans görülebilir.",
         "monitoring": [],
         "source_specs": [
             ("EMA_HMPC", "valerianae-radix", "EMA/HMPC/150848/2015", "Sec. 4.5 & 4.7",
-             "EMA HMPC (Kedi Otu): Diğer sedatiflerle aditif MSS depresyonu ve araç kullanma yeteneğinde azalma."),
+             "EMA HMPC (Kediotu): Diğer sedatiflerle aditif MSS depresyonu ve araç kullanma yeteneğinde azalma."),
             ("PMID", "31722088", "PEER_REVIEWED_STUDY", "CNS Drugs 2019", r"Adverse Events.*Melatonin",
              "Sistematik derleme: Melatonin gündüz somnolansı ve psikomotor yavaşlama yan etkileri."),
         ],
@@ -884,8 +941,8 @@ STACKING_RULES_DEF = [
         "onset_washout_tr": "İndüksiyon ve de-indüksiyon ~14 gün sürer.",
         "monitoring": [],
         "source_specs": [
-            ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/101304/2008", "Sec. 4.5",
-             "EMA HMPC: Sarı kantaron CYP3A4 ile metabolize olan statinlerin (simvastatin/lovastatin) plazma düzeyini düşürür."),
+            ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1)",
+             "EMA HMPC Rev. 1: Sarı kantaron CYP3A4 ile metabolize olan statinlerin (simvastatin/lovastatin) plazma düzeyini düşürür."),
             ("PMID", "32626016", "EFSA_OPINION", "EFSA Journal 2018", r"monacolins in red yeast rice",
              "EFSA: Monakolin K lovastatin ile kimyasal olarak özdeştir."),
         ],
@@ -929,6 +986,69 @@ STACKING_RULES_DEF = [
 ]
 
 
+def extract_ema_hmpc_evidence(html: str, hmpc_code: str, fallback_title: str) -> tuple:
+    """EMA HMPC sayfasından gerçek belge başlığı/durumu ve resmi yayın/güncelleme tarihini çeker."""
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+    idx = plain.find(hmpc_code)
+    eff_date = None
+    doc_snippet = None
+    if idx != -1:
+        window_before = plain[max(0, idx - 220):idx]
+        window_after = plain[idx:min(len(plain), idx + 220)]
+        # Parse real date (prefer Last updated > First published > Legal effective date)
+        for label in [r"Last updated:\s*(\d{2})/(\d{2})/(\d{4})", r"First published:\s*(\d{2})/(\d{2})/(\d{4})", r"Legal effective date:\s*(\d{2})/(\d{2})/(\d{4})"]:
+            dm = re.search(label, window_after, re.I)
+            if dm:
+                dd, mm, yyyy = dm.group(1), dm.group(2), dm.group(3)
+                eff_date = f"{yyyy}-{mm}-{dd}"
+                break
+        # Extract official monograph/assessment heading right before Reference number
+        hm = re.search(r"((?:Final|Draft|Revision\s*\d+\s*Final)?\s*(?:European Union|Community)\s+herbal\s+monograph[^:]{10,160}|Assessment report[^:]{10,140})", window_before, re.I)
+        if hm:
+            heading = re.sub(r"\s+", " ", hm.group(1)).strip(" -–|")
+            doc_snippet = f"{heading} (Ref: {hmpc_code})"
+    if not eff_date:
+        year_m = re.search(r"/(\d{4})$", hmpc_code)
+        eff_date = f"{year_m.group(1)}-01-01" if year_m else "2024-01-01"
+    if not doc_snippet:
+        clean_title = fallback_title.replace(" | European Medicines Agency (EMA)", "").strip()
+        doc_snippet = f"European Union herbal monograph — {clean_title} (Ref: {hmpc_code})"
+    return eff_date, doc_snippet
+
+
+def lint_turkish_text_integrity(catalog: dict) -> list:
+    """Türkçe yazım, ikileme, anlam kayması ve kip tutarsızlığı kapısı."""
+    lint_errors = []
+    banned_patterns = [
+        (r"\banaflaksi\b", "Yazım hatası: 'anaflaksi' -> 'anafilaksi'"),
+        (r"\bajöen\b", "Yazım hatası: 'ajöen' -> 'ajoen'"),
+        (r"\btuyon\b", "Terminoloji hatası: 'tuyon' -> 'tujon'"),
+        (r"öncesi\s*\(?\s*en\s+az\s+[\d–-]+\s+gün\s+önce", "İkileme hatası: 'öncesi ... önce' -> 'cerrahiden en az ... gün önce'"),
+        (r"\balıcı\s+kes", "Anlam kayması: 'alıcı kes' -> 'alıç takviyesini kesiniz'"),
+    ]
+    all_rules = list(catalog.get("rules", [])) + list(catalog.get("stacking_rules", []))
+    for r in all_rules:
+        rid = r.get("rule_id", "UNKNOWN")
+        for field in ["summary_tr", "mechanism_tr", "primary_directive_tr", "onset_washout_tr"]:
+            txt = str(r.get(field, "") or "")
+            for rx, msg in banned_patterns:
+                if re.search(rx, txt, re.I):
+                    lint_errors.append(f"[LINT-TR] {rid}.{field}: {msg}")
+            # Mixed imperative register check (-iniz + -in in same directive)
+            if field == "primary_directive_tr":
+                has_iniz = bool(re.search(r"\b\w+(?:iniz|ınız|unuz|ünüz)\b", txt))
+                has_in = bool(re.search(r"\b(?:kesin|verin|alın|seçin|ölçün|izleyin|sorgulayın|durdurun|kaçının|ayırın|isteyin|kontrol edin|başlayın|değerlendirin)\b", txt))
+                if has_iniz and has_in:
+                    lint_errors.append(f"[LINT-TR] {rid}.primary_directive_tr: Kip tutarsızlığı (-iniz ve -in bir arada)")
+        for idx, m in enumerate(r.get("monitoring") or []):
+            for mk in ["parameter_tr", "timing_tr", "threshold_tr"]:
+                txt = str(m.get(mk, "") or "")
+                for rx, msg in banned_patterns:
+                    if re.search(rx, txt, re.I):
+                        lint_errors.append(f"[LINT-TR] {rid}.monitoring[{idx}].{mk}: {msg}")
+    return lint_errors
+
+
 def main():
     print("=========================================================================")
     print("🔬 CANLI KAYNAK ÇEKİMİ & ANTİ-HALÜSİNASYON DOĞRULAMASI (HDI / SDI ETL)")
@@ -940,6 +1060,18 @@ def main():
     kub_all = load_local_kub()
     ansm_txt = load_local_ansm()
     assert kub_all, "Yerel TİTCK KÜB shard'ları yüklenemedi!"
+
+    # 0. LiverTox skor çapraz doğrulaması & mevcut rules Türkçe bütünlük lint'i
+    errors = []
+    for item in catalog.get("supplements", []):
+        sid = item["id"]
+        if sid in VERIFIED_LIVERTOX_SCORES:
+            expected_score = VERIFIED_LIVERTOX_SCORES[sid]
+            if item.get("livertox_score") != expected_score:
+                errors.append(
+                    f"[LIVERTOX-GUARD] {sid}: livertox_score={item.get('livertox_score')!r}, doğrulanmış skor={expected_score!r}!"
+                )
+    errors.extend(lint_turkish_text_integrity({"rules": catalog.get("rules", []), "stacking_rules": []}))
 
     all_specs_iter = [
         spec
@@ -954,10 +1086,46 @@ def main():
     # 1. Batch-fetch all PubMed PMIDs
     all_pmids = sorted({spec[1] for spec in all_specs_iter if spec[0] == "PMID"})
     print(f"→ NCBI PubMed canlı sorgusu ({len(all_pmids)} benzersiz PMID)...")
-    pm_data = fetch_json(
-        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
-        + ",".join(all_pmids)
-    ).get("result", {})
+    pm_data = {}
+    for i in range(0, len(all_pmids), 80):
+        chunk = all_pmids[i:i + 80]
+        res = fetch_json(
+            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id="
+            + ",".join(chunk)
+        ).get("result", {})
+        pm_data.update(res)
+        if i + 80 < len(all_pmids):
+            time.sleep(0.35)
+
+    # 1B. Live Crossref DOI verification
+    all_dois = sorted({spec[1] for spec in all_specs_iter if spec[0] == "DOI"})
+    doi_cache = {}
+    if all_dois:
+        print(f"→ Crossref DOI canlı sorgusu ({len(all_dois)} benzersiz DOI)...")
+        for doi in all_dois:
+            u = f"https://api.crossref.org/works/{urllib.parse.quote(doi, safe='')}"
+            res = fetch_json(u).get("message", {})
+            titles = res.get("title") or []
+            title = re.sub(r"\s+", " ", titles[0]).strip() if titles else ""
+            journals = res.get("short-container-title") or res.get("container-title") or []
+            journal = re.sub(r"\s+", " ", journals[0]).strip() if journals else ""
+            parts = (
+                (res.get("published-print") or {}).get("date-parts")
+                or (res.get("published-online") or {}).get("date-parts")
+                or (res.get("issued") or {}).get("date-parts")
+                or [[2024, 1, 1]]
+            )[0]
+            yyyy = int(parts[0]) if len(parts) >= 1 and parts[0] else 2024
+            mm = int(parts[1]) if len(parts) >= 2 and parts[1] else 1
+            dd = int(parts[2]) if len(parts) >= 3 and parts[2] else 1
+            doi_cache[doi] = {
+                "title": title,
+                "journal": journal,
+                "eff_iso": f"{yyyy:04d}-{mm:02d}-{dd:02d}",
+                "year": str(yyyy),
+                "url": f"https://doi.org/{doi}",
+            }
+            time.sleep(0.15)
 
     # 2. Batch-fetch all LiverTox NBK chapters via NCBI Bookshelf E-utilities
     all_nbks = sorted({spec[1] for spec in all_specs_iter if spec[0] == "LIVERTOX"})
@@ -978,10 +1146,15 @@ def main():
                 break
         if not root_rec:
             root_rec = sm.get("result", {}).get(ids[0], {})
+        raw_date = str(root_rec.get("rdate") or root_rec.get("moddate") or root_rec.get("pubdate") or "")
+        yr_m = re.search(r"(\d{4})", raw_date)
+        eff_iso = LIVERTOX_KNOWN_CHAPTER_UPDATES.get(nbk)
+        if not eff_iso:
+            eff_iso = f"{yr_m.group(1)}-01-01" if (yr_m and yr_m.group(1) != "2012") else "2024-01-01"
         lt_cache[nbk] = {
             "title": root_rec.get("title", ""),
             "rid": root_rec.get("rid", ""),
-            "pubdate": root_rec.get("pubdate", "2024"),
+            "eff_iso": eff_iso,
         }
         time.sleep(0.25)
 
@@ -1023,7 +1196,6 @@ def main():
         }
 
     # 5. Assemble & strictly verify EVERY drug-supplement rule + EVERY stacking/SSI rule
-    errors = []
     verified_counts = {}
 
     def verify_spec_list(rid: str, specs: list) -> list:
@@ -1037,15 +1209,14 @@ def main():
                 if hmpc_code not in ec["html"]:
                     errors.append(f"{rid}: EMA sayfasında ({slug}) {hmpc_code} kodu bulunamadı!")
                     continue
-                year_m = re.search(r"/(\d{4})$", hmpc_code)
-                eff_date = f"{year_m.group(1)}-01-01" if year_m else "2024-01-01"
+                eff_date, doc_snippet = extract_ema_hmpc_evidence(ec["html"], hmpc_code, ec["title"])
                 built_assertions.append({
                     "source_type": "EMA_HMPC",
                     "identifier": hmpc_code,
                     "effective_date": eff_date,
                     "section": section,
                     "url": ec["url"],
-                    "source_quote_verbatim": f"{ec['title']} — Official EMA HMPC Reference: {hmpc_code}",
+                    "source_quote_verbatim": doc_snippet,
                     "note_tr": note_tr,
                 })
                 verified_counts["EMA_HMPC"] = verified_counts.get("EMA_HMPC", 0) + 1
@@ -1168,18 +1339,36 @@ def main():
                 })
                 verified_counts[src_type] = verified_counts.get(src_type, 0) + 1
 
+            elif kind == "DOI":
+                _, doi, src_type, section, expected_kw, note_tr = spec
+                dc = doi_cache.get(doi)
+                if not dc or not dc.get("title"):
+                    errors.append(f"{rid}: Crossref DOI:{doi} bulunamadı!")
+                    continue
+                if not re.search(expected_kw, dc["title"], re.I):
+                    errors.append(f"{rid}: DOI:{doi} başlık uyuşmazlığı! Beklenen /{expected_kw}/, Gerçek: {dc['title']}")
+                    continue
+                built_assertions.append({
+                    "source_type": src_type,
+                    "identifier": f"DOI:{doi}",
+                    "effective_date": dc["eff_iso"],
+                    "section": section,
+                    "url": dc["url"],
+                    "source_quote_verbatim": f"{dc['title']} ({dc['journal']}, {dc['year']})",
+                    "note_tr": note_tr,
+                })
+                verified_counts[src_type] = verified_counts.get(src_type, 0) + 1
+
             elif kind == "LIVERTOX":
                 _, nbk, expected_kw, section, note_tr = spec
                 lc = lt_cache.get(nbk)
                 if not lc or not re.search(expected_kw, lc["title"], re.I):
                     errors.append(f"{rid}: LiverTox {nbk} başlık uyuşmazlığı! Gerçek: {lc}")
                     continue
-                yr_m = re.search(r"(\d{4})", str(lc.get("pubdate", "")))
-                eff_date = f"{yr_m.group(1)}-01-01" if yr_m else "2024-01-01"
                 built_assertions.append({
                     "source_type": "NIH_LIVERTOX",
                     "identifier": f"LiverTox:{nbk}",
-                    "effective_date": eff_date,
+                    "effective_date": lc["eff_iso"],
                     "section": section,
                     "url": f"https://www.ncbi.nlm.nih.gov/books/{nbk}/",
                     "source_quote_verbatim": f"LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — {lc['title']} ({nbk})",
@@ -1209,14 +1398,35 @@ def main():
         built_stacking_rules.append(srule)
     catalog["stacking_rules"] = built_stacking_rules
 
+    # Re-run Turkish linguistic lint on rebuilt stacking_rules as well
+    errors.extend(lint_turkish_text_integrity({"rules": [], "stacking_rules": built_stacking_rules}))
+
+    # 6. WHO ATC canlı kapsama denetimi (public/data/medicines.json)
+    meds_path = os.path.join(ROOT, "public", "data", "medicines.json")
+    if os.path.exists(meds_path):
+        with open(meds_path, "r", encoding="utf-8") as mf:
+            meds_all = json.load(mf)
+        tr_atcs = {str(m.get("a") or "").upper() for m in meds_all if m.get("a")}
+        intentional_intl_atcs = {"N04BA01", "C07AA12", "C07AB08", "C09XA02"}
+        dead_atc_warnings = []
+        for rule in catalog["rules"]:
+            for p in rule.get("target_atc_prefixes") or []:
+                pu = p.upper()
+                if pu in intentional_intl_atcs:
+                    continue
+                if not any(a.startswith(pu) for a in tr_atcs):
+                    dead_atc_warnings.append(f"{rule['rule_id']}:{pu}")
+        if dead_atc_warnings:
+            errors.append(f"[WHO-ATC-DEAD] Türkiye medicines.json içinde 0 eşleşen eski/hatalı ATC prefix: {dead_atc_warnings}")
+
     if errors:
         print("\n❌ CANLI KAYNAK DOĞRULAMASI BAŞARISIZ:")
         for e in errors:
             print("  •", e)
         sys.exit(1)
 
-    catalog["schema_version"] = "1.2.0-hdi-sdi-stacking-verified"
-    catalog["verified_at"] = "2026-11-28"
+    catalog["schema_version"] = "1.2.1-hdi-sdi-phase0-repaired"
+    catalog["verified_at"] = "2026-11-30"
     catalog["verification_summary"] = verified_counts
 
     out_str = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"

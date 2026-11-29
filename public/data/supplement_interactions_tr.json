@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.0-hdi-sdi-stacking-verified",
+  "schema_version": "1.2.1-hdi-sdi-phase0-repaired",
   "generated_at": "2026-11-28",
   "license": "CC-BY-NC-SA-4.0",
   "review_status": "author_draft_unreviewed",
@@ -424,7 +424,7 @@
       "equivalent_atc_prefixes": [
         "M01AX05"
       ],
-      "livertox_score": "C"
+      "livertox_score": "D"
     },
     {
       "id": "coq10",
@@ -540,7 +540,6 @@
         "sarı kantaron",
         "kantaron",
         "kantaron çayı",
-        "kantaron yağı",
         "st john",
         "hypericum",
         "depresyon çayı"
@@ -559,7 +558,7 @@
           "label_tr": "Son 14 Günde Kesildi (De-indüksiyon Arınma)"
         }
       ],
-      "livertox_score": "D"
+      "livertox_score": "E"
     },
     {
       "id": "hedera_helix",
@@ -598,10 +597,8 @@
         "sardunya damlası",
         "bitkisel grip damlası"
       ],
-      "equivalent_atc_prefixes": [
-        "R05CA"
-      ],
-      "livertox_score": "C"
+      "equivalent_atc_prefixes": [],
+      "livertox_score": null
     },
     {
       "id": "senna",
@@ -617,12 +614,14 @@
         "form çayı",
         "kabızlık çayı",
         "aloe vera lateks",
-        "kayısı çayı"
+        "kayısı çayı",
+        "cassia senna"
       ],
       "equivalent_atc_prefixes": [
         "A06AB06"
       ],
-      "livertox_score": "C"
+      "livertox_score": "D",
+      "latin_name": "Senna alexandrina Mill."
     },
     {
       "id": "licorice",
@@ -643,7 +642,7 @@
     {
       "id": "green_tea",
       "category": "herbal_tea",
-      "name_tr": "Yeşil Çay / EGCG Zayıflama Ekstraktı",
+      "name_tr": "Yeşil Çay / EGCG Zayıflama Ekstresi",
       "latin_or_chem_name": "Camellia sinensis (Catechins / EGCG)",
       "short_tag_tr": "Nadolol OATP1A2 blokajı · EGCG karaciğer toksisitesi",
       "synonyms_tr": [
@@ -657,7 +656,7 @@
       "formulations": [
         {
           "code": "egcg_extract",
-          "label_tr": "Yüksek Doz EGCG Kapsül / Zayıflama Ekstraktı",
+          "label_tr": "Yüksek Doz EGCG Kapsül / Zayıflama Ekstresi",
           "is_default": true
         },
         {
@@ -727,12 +726,12 @@
           "label_tr": "Demleme Çay / Mutfak Baharatı"
         }
       ],
-      "livertox_score": "B"
+      "livertox_score": "A"
     },
     {
       "id": "garlic",
       "category": "herbal_tea",
-      "name_tr": "Sarımsak Ekstraktı / Kapsülü (Yüksek Doz)",
+      "name_tr": "Sarımsak Ekstresi / Kapsülü (Yüksek Doz)",
       "latin_or_chem_name": "Allium sativum (Concentrated extract)",
       "short_tag_tr": "Antikoagülan kanama & proteaz inh. CYP indüksiyonu",
       "synonyms_tr": [
@@ -747,7 +746,7 @@
     {
       "id": "valerian",
       "category": "herbal_tea",
-      "name_tr": "Kedi Otu / Melisa / Passiflora (Sakinleştirici Çay-Damla)",
+      "name_tr": "Kediotu / Melisa / Passiflora (Sakinleştirici Çay-Damla)",
       "latin_or_chem_name": "Valeriana officinalis / Melissa / Passiflora incarnata",
       "short_tag_tr": "BZD/Opioid/Alkol ile aditif MSS sedasyonu",
       "synonyms_tr": [
@@ -852,12 +851,12 @@
           "label_tr": "Seylan Tarçını / Az Miktarda Baharat"
         }
       ],
-      "livertox_score": "C"
+      "livertox_score": "D"
     },
     {
       "id": "hawthorn",
       "category": "herbal_tea",
-      "name_tr": "Alıç Çayı / Sirkesi / Ekstraktı (Crataegus spp.)",
+      "name_tr": "Alıç Çayı / Sirkesi / Ekstresi (Crataegus spp.)",
       "latin_or_chem_name": "Crataegus monogyna / laevigata",
       "short_tag_tr": "Digoksin & antihipertansif/nitrat hemodinamik izlem",
       "synonyms_tr": [
@@ -908,7 +907,7 @@
     {
       "id": "chamomile_cranberry",
       "category": "herbal_tea",
-      "name_tr": "Papatya / Turna Yemişi (Kızılcık) Ekstraktı",
+      "name_tr": "Papatya / Turna Yemişi (Kızılcık) Ekstresi",
       "latin_or_chem_name": "Matricaria recutita / Vaccinium macrocarpon",
       "short_tag_tr": "Yüksek dozda varfarin INR izlemi",
       "synonyms_tr": [
@@ -943,15 +942,24 @@
         "L01EA",
         "L01EX",
         "L01CD",
-        "L01CE02"
+        "L01CE02",
+        "L04AH",
+        "L01EB",
+        "L01EC",
+        "L01ED",
+        "L01EF",
+        "L01EG",
+        "L01EJ",
+        "L01EL",
+        "L02BA01"
       ],
-      "target_group_label_tr": "Antikoagülan / İmmünsüpresan / Antiviral / Antineoplastik",
+      "target_group_label_tr": "Antikoagülan / İmmünosüpresif / Antiviral / Onkoloji (TKI, CDK4/6, Tamoksifen)",
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "X",
       "liverpool_grade": "HIGH_1",
       "summary_tr": "KONTRENDİKE (X): Sarı Kantaron güçlü CYP3A4/P-gp indüksiyonu ile ilaç düzeyini düşürür (greft reddi/tromboz/tedavi kaybı).",
       "mechanism_tr": "Hiperforin PXR aktivasyonu üzerinden CYP3A4, CYP2C9, CYP2C19 ve P-gp'yi güçlü biçimde indükleyerek eşzamanlı ilacın plazma EAA'sını %40–80 oranında azaltır.",
-      "primary_directive_tr": "Sarı kantaronu derhal sonlandırınız; antikoagülan, nakil immünsüpresanı, HIV veya onkoloji tedavisi altında kesinlikle birlikte kullanmayınız.",
+      "primary_directive_tr": "Sarı kantaronu derhal sonlandırınız; antikoagülan, nakil immünosüpresifı, HIV veya onkoloji tedavisi altında kesinlikle birlikte kullanmayınız.",
       "onset_washout_tr": "İndüksiyon 7–14 günde tam oturur; kesildikten sonra enzim normale dönüşü 14 gün sürer (rebound toksisite izlemi gerekir).",
       "monitoring": [
         {
@@ -972,12 +980,12 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.3 & 4.5",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.3 & 4.5 (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: Siklosporin, takrolimus, HIV proteaz inhibitörleri, irinotekan ve varfarin ile kontrendike."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: Siklosporin, takrolimus, sirolimus, HIV proteaz inhibitörleri, irinotekan, TKI/tamoksifen ve varfarin ile kontrendike."
         },
         {
           "source_type": "TITCK_KUB",
@@ -990,12 +998,12 @@
         },
         {
           "source_type": "ANSM_2023",
-          "identifier": "ANSM_2023:MILLEPERTUIS",
+          "identifier": "ANSM_2023:MILLEPERTUIS_AVK",
           "effective_date": "2023-09-15",
           "section": "Thésaurus 15.09.2023",
           "url": "https://ansm.sante.fr",
-          "source_quote_verbatim": "MILLEPERTUIS Risque de diminution des concentrations plasmatiques et de l'efficacité de l'anticonvulsivant. CONTRE-INDICATION",
-          "note_tr": "ANSM Thésaurus (15.09.2023): Sarı kantaron (Millepertuis) dar aralıklı substratlarla CONTRE-INDICATION."
+          "source_quote_verbatim": "MILLEPERTUIS Diminution des concentrations plasmatiques de l'antivitamine K, en raison de son effet inducteur enzymatique, avec risque de baisse d'efficacité voire d'annulation de l'effet dont les conséquences peuvent être éventuellement gr",
+          "note_tr": "ANSM Thésaurus (15.09.2023): Sarı kantaron (Millepertuis) K vitamini antagonistleriyle etkinlik kaybı ve tromboz riski — CONTRE-INDICATION."
         }
       ]
     },
@@ -1025,21 +1033,21 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.5",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.5 (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: Oral kontraseptiflerde plazma düzeyi düşüşü, ara kanama ve istenmeyen gebelik bildirimi."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: Oral kontraseptiflerde plazma düzeyi düşüşü, ara kanama ve istenmeyen gebelik bildirimi."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:32478963",
-          "effective_date": "2021-01-01",
-          "section": "Systematic Review (Br J Clin Pharmacol 2021)",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/32478963/",
-          "source_quote_verbatim": "Warfarin and food, herbal or dietary supplement interactions: A systematic review. (Br J Clin Pharmacol, 2021 Feb)",
-          "note_tr": "Sistematik derleme: Sarı kantaron CYP3A4/P-gp indüksiyonu ile dar aralıklı ilaçların etkinliğini düşürür."
+          "identifier": "PMID:14663455",
+          "effective_date": "2003-01-01",
+          "section": "Clin Pharmacol Ther 2003 (Hall et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/14663455/",
+          "source_quote_verbatim": "The interaction between St John's wort and an oral contraceptive. (Clin Pharmacol Ther, 2003 Dec)",
+          "note_tr": "İnsan PK çalışması (Hall et al.): Sarı kantaron CYP3A indüksiyonu ile noretindron klirensini artırır, etinilestradiol yarı ömrünü kısaltır ve ara kanamaya yol açar."
         }
       ]
     },
@@ -1055,11 +1063,16 @@
         "N06AB",
         "N06AX16",
         "N06AX21",
-        "N06AF",
         "N06AG",
         "N02CC",
         "N02AX02",
-        "J01XX08"
+        "J01XX08",
+        "N04BD",
+        "N02AJ13",
+        "N02AB02",
+        "N02AB03",
+        "N01AH01",
+        "V03AB17"
       ],
       "target_group_label_tr": "SSRI / SNRI / MAOI / Triptan / Tramadol / Linezolid",
       "route_scope": "SYSTEMIC_ALL",
@@ -1081,12 +1094,12 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.5",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.5 (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: SSRI ve triptanlarla serotonerjik etki artışı nedeniyle eşzamanlı kullanım önerilmez."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: SSRI, SNRI, MAOİ ve triptanlarla serotonerjik etki artışı nedeniyle eşzamanlı kullanım önerilmez."
         },
         {
           "source_type": "ANSM_2023",
@@ -1140,21 +1153,21 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.5",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.5 (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: Digoksin, simvastatin, verapamil, amitriptilin ve teofilin düzeylerinde klinik düşüş."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: Digoksin, simvastatin, verapamil, amitriptilin ve teofilin düzeylerinde klinik düşüş."
         },
         {
-          "source_type": "FDA_SPL",
-          "identifier": "FDA_SPL:WARFARIN:0cbce382",
-          "effective_date": "2025-06-17",
-          "section": "Sec. 7 Drug Interactions",
-          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0cbce382-9c88-4f58-ae0f-532a841e8f95",
-          "source_quote_verbatim": "warfarin sodium (e.g., co-enzyme Q 10 , St. John’s wort, ginseng). Some botanicals and foods can interact with warfarin sodium through",
-          "note_tr": "OpenFDA SPL: Sarı kantaron (St. John's wort) güçlü enzim indükleyici bitkisel ajan olarak listelenir."
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:10546917",
+          "effective_date": "1999-01-01",
+          "section": "Clin Pharmacol Ther 1999 (Johne et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/10546917/",
+          "source_quote_verbatim": "Pharmacokinetic interaction of digoxin with an herbal extract from St John's wort (Hypericum perforatum). (Clin Pharmacol Ther, 1999 Oct)",
+          "note_tr": "İnsan PK çalışması (Johne et al.): 10 günlük sarı kantaron kullanımı digoksin EAA'sını %25, vadi düzeyini %33 azaltmıştır (P-gp indüksiyonu)."
         }
       ]
     },
@@ -1174,7 +1187,8 @@
         "C01AA05",
         "C08CA",
         "C10AA01",
-        "C10AA05"
+        "C10AA05",
+        "L04AH"
       ],
       "target_group_label_tr": "Dar Aralıklı CYP3A4 / P-gp Substratları (De-indüksiyon)",
       "route_scope": "SYSTEMIC_ALL",
@@ -1184,7 +1198,7 @@
       "summary_tr": "ARINMA UYARISI (D): Son 14 günde kesilen Sarı Kantaron de-indüksiyonu ilaç düzeyinde rebound toksisite yapabilir.",
       "mechanism_tr": "Sarı kantaron kesildikten sonra indüklenmiş CYP3A4 ve P-gp aktivitesi 10–14 günde bazale döner; bu süreçte sabit dozda tutulan ilacın plazma düzeyi yükselir.",
       "primary_directive_tr": "Kesimden sonraki 14 gün boyunca varfarin INR, takrolimus/siklosporin veya digoksin düzeylerini sıklaştırarak dozu aşağı titre ediniz.",
-      "onset_washout_tr": "Arınma penceresi: kesimden itibaren 14 gün.",
+      "onset_washout_tr": "CYP3A4 de-indüksiyon yarı ömrü ~46,2 saattir (Imai 2008); kesimden sonraki 7–14 günde rebound toksisite izlemi gerekir.",
       "monitoring": [
         {
           "parameter_tr": "INR / TDM Kan Düzeyi",
@@ -1197,21 +1211,30 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.5 De-induction",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.5 De-induction (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: Sarı kantaronun ani kesilmesi sonrası 1–2 haftada substrat düzeyleri toksik aralığa yükselebilir."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: Sarı kantaronun ani kesilmesi sonrası 1–2 haftada substrat düzeyleri toksik aralığa yükselebilir."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:18294328",
+          "effective_date": "2008-01-01",
+          "section": "Br J Clin Pharmacol 2008 (Imai et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18294328/",
+          "source_quote_verbatim": "The recovery time-course of CYP3A after induction by St John's wort administration. (Br J Clin Pharmacol, 2008 May)",
+          "note_tr": "İnsan PK çalışması (Imai et al.): Sarı kantaron kesildikten sonra CYP3A de-indüksiyon yarı ömrü ~46,2 saattir (~1–2 haftada bazale döner)."
         },
         {
           "source_type": "ANSM_2023",
-          "identifier": "ANSM_2023:MILLEPERTUIS",
+          "identifier": "ANSM_2023:MILLEPERTUIS_ARRET",
           "effective_date": "2023-09-15",
           "section": "Thésaurus 15.09.2023",
           "url": "https://ansm.sante.fr",
-          "source_quote_verbatim": "MILLEPERTUIS Risque de diminution des concentrations plasmatiques et de l'efficacité de l'anticonvulsivant. CONTRE-INDICATION",
-          "note_tr": "ANSM Thésaurus: Sarı kantaron kesiminden sonraki 14 gün boyunca rebound toksisite izlemi gerekir."
+          "source_quote_verbatim": "contrôler l'INR avant puis après l'arrêt du millepertuis",
+          "note_tr": "ANSM Thésaurus (15.09.2023): Sarı kantaron kesimi öncesi ve sonrasında INR / dar aralıklı ilaç düzeyi izlemi zorunludur."
         }
       ]
     },
@@ -1281,10 +1304,14 @@
         "high_dose"
       ],
       "target_atc_prefixes": [
-        "C03AA",
         "C03BA",
         "C03EA",
-        "C01AA05"
+        "C01AA05",
+        "C09BA",
+        "C09DA",
+        "C09DX",
+        "C09BX",
+        "C07BB"
       ],
       "target_group_label_tr": "Tiyazid Diüretikler & Digoksin",
       "route_scope": "SYSTEMIC_ALL",
@@ -1575,7 +1602,6 @@
       ],
       "target_atc_prefixes": [
         "C03DA",
-        "C03DB",
         "C09AA",
         "C09BA",
         "C09BB",
@@ -1669,7 +1695,7 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548165",
-          "effective_date": "2012-01-01",
+          "effective_date": "2020-11-04",
           "section": "NCBI Bookshelf LiverTox",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548165/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Vitamin A (NBK548165)",
@@ -1708,7 +1734,7 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548165",
-          "effective_date": "2012-01-01",
+          "effective_date": "2020-11-04",
           "section": "NCBI Bookshelf LiverTox",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548165/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Vitamin A (NBK548165)",
@@ -1999,7 +2025,7 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548168",
-          "effective_date": "2012-01-01",
+          "effective_date": "2022-03-10",
           "section": "NCBI Bookshelf LiverTox",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548168/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Red Yeast Rice (NBK548168)",
@@ -2091,12 +2117,12 @@
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:3098271",
-          "effective_date": "1986-01-01",
-          "section": "Br J Clin Pharmacol 1986",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/3098271/",
-          "source_quote_verbatim": "Melatonin and cortisol increase after fluvoxamine. (Br J Clin Pharmacol, 1986 Nov)",
-          "note_tr": "İnsan PK çalışması: Fluvoksamin plazma melatonin düzeylerini dramatik biçimde yükseltir."
+          "identifier": "DOI:10.1067/mcp.2000.104071",
+          "effective_date": "2000-01-01",
+          "section": "Clin Pharmacol Ther 2000 (Härtter et al.)",
+          "url": "https://doi.org/10.1067/mcp.2000.104071",
+          "source_quote_verbatim": "Increased bioavailability of oral melatonin after fluvoxamine coadministration*1 (Clinical Pharmacology &amp; Therapeutics, 2000)",
+          "note_tr": "İnsan PK çalışması (Härtter et al.): Fluvoksamin oral melatonin EAA'sını ortalama 17 kat, Cmax'ını 12 kat artırmıştır (CYP1A2/CYP2C19 inhibisyonu)."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
@@ -2123,14 +2149,14 @@
         "N02AB",
         "N02AX",
         "N05AH",
-        "N03AX12",
-        "N03AX16"
+        "N02BF01",
+        "N02BF02"
       ],
       "target_group_label_tr": "Benzodiazepin / Z-İlaç / Opioid / Gabapentinoid / Sedatifler",
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "SEDASYON YIĞILMASI (C): Kedi otu/Melisa/Melatonin + MSS depresanları aşırı uyku, düşme ve araç kullanma riski yaratır.",
+      "summary_tr": "SEDASYON YIĞILMASI (C): Kediotu/Melisa/Melatonin + MSS depresanları aşırı uyku, düşme ve araç kullanma riski yaratır.",
       "mechanism_tr": "GABAerjik (valerenik asit) veya melatoninerjik MSS inhibisyonu benzodiazepin, opioid ve gabapentinoidlerin sedatif etkisine eklenir.",
       "primary_directive_tr": "Yaşlı (≥65 yaş) ve araç/makine kullanan hastalarda sakinleştirici bitki çayı/melatonin eklenmesinden kaçınınız; gündüz sedasyonu varsa takviyeyi kesiniz.",
       "onset_washout_tr": "İlk doz gecesi ve ertesi sabah psikomotor bozulma gelişebilir.",
@@ -2139,20 +2165,20 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/150848/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2017-11-09",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/valerianae-radix",
-          "source_quote_verbatim": "Valerianae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/150848/2015",
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Valeriana officinalis L., radix Adopted Reference number (Ref: EMA/HMPC/150848/2015)",
           "note_tr": "EMA HMPC: Sentetik sedatiflerle aditif MSS depresyonu nedeniyle tıbbi gözetim dışında eşzamanlı kullanım önerilmez."
         },
         {
-          "source_type": "NIH_LIVERTOX",
-          "identifier": "LiverTox:NBK548255",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
-          "url": "https://www.ncbi.nlm.nih.gov/books/NBK548255/",
-          "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Valerian (NBK548255)",
-          "note_tr": "NIH LiverTox (NBK548255): Kedi otu (Valerian) güvenlilik profili."
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:31722088",
+          "effective_date": "2019-01-01",
+          "section": "CNS Drugs 2019",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31722088/",
+          "source_quote_verbatim": "Adverse Events Associated with Melatonin for the Treatment of Primary or Secondary Sleep Disorders: A Systematic Review. (CNS Drugs, 2019 Dec)",
+          "note_tr": "Sistematik derleme: Melatonin gündüz somnolansı ve sedatif ilaçlarla aditif MSS yavaşlama potansiyeli taşır."
         }
       ]
     },
@@ -2176,7 +2202,7 @@
       "liverpool_grade": "MODERATE_2",
       "summary_tr": "KANAMA İZLEMİ (C): Yüksek doz Omega-3 (≥2–3 g/gün) trombosit agregasyonunu azaltarak kanama süresini uzatabilir.",
       "mechanism_tr": "EPA/DHA tromboksan A2 sentezini azaltarak antikoagülan veya ikili antiagregan alan hastalarda mukokutanöz/GİS kanama eğilimini artırabilir.",
-      "primary_directive_tr": "Varfarin veya ikili antiagregan altında ≥3 g/gün omega-3 alınıyorsa ekimoz/epistaksis sorgulayın ve varfarinde 1–2 haftada INR kontrolü yapınız.",
+      "primary_directive_tr": "Varfarin veya ikili antiagregan altında ≥3 g/gün omega-3 alınıyorsa ekimoz/epistaksis sorgulayınız ve varfarinde 1–2 haftada INR kontrolü yapınız.",
       "onset_washout_tr": "Antiplatelet etki 1–2 haftalık düzenli kullanımda belirginleşir.",
       "monitoring": [
         {
@@ -2314,7 +2340,7 @@
       "liverpool_grade": "MODERATE_2",
       "summary_tr": "CYP2D6/3A4 İNHİBİSYONU (D): Berberin/Altınmühür siklosporin, takrolimus ve CYP2D6/3A4 substrat düzeylerini yükseltir.",
       "mechanism_tr": "İnsan klinik PK çalışmaları altınmühür/berberinin CYP2D6 ve CYP3A4 aktivitesini belirgin inhibe ettiğini ve siklosporin EAA'sını artırdığını göstermiştir.",
-      "primary_directive_tr": "Nakil immünsüpresanı (siklosporin/takrolimus) veya dar aralıklı CYP2D6/3A4 ilacı alan hastada berberin/altınmühür takviyesini kesiniz.",
+      "primary_directive_tr": "Nakil immünosüpresifı (siklosporin/takrolimus) veya dar aralıklı CYP2D6/3A4 ilacı alan hastada berberin/altınmühür takviyesini kesiniz.",
       "onset_washout_tr": "İnhibisyon 1–7 gün içinde başlar; kesildikten 3–5 gün sonra geriler.",
       "monitoring": [
         {
@@ -2373,7 +2399,7 @@
       "liverpool_grade": "LOW_3",
       "summary_tr": "PK İZLEM (C): Yüksek doz silimarin CYP2C9/P-gp modülasyonuyla losartan aktivasyonunu veya dar aralıklı ilaçları etkileyebilir.",
       "mechanism_tr": "Genel DDI riski düşük olmakla birlikte insan PK çalışmalarında yüksek doz silimarinin losartanın aktif E-3174 metabolitine dönüşümünü (CYP2C9) azalttığı gösterilmiştir.",
-      "primary_directive_tr": "Losartan kullanan hastada KB yanıtını, varfarinde INR'yi izleyiniz; standart EMA HMPC dozlarında çoğunlukla kesme gerekmez ancak kontrolsüz yüksek ekstrakt dozundan kaçınınız.",
+      "primary_directive_tr": "Losartan kullanan hastada KB yanıtını, varfarinde INR'yi izleyiniz; standart EMA HMPC dozlarında çoğunlukla kesme gerekmez ancak kontrolsüz yüksek ekstre dozundan kaçınınız.",
       "onset_washout_tr": "1–2 haftalık düzenli kullanımda klinik yanıt değerlendirilmelidir.",
       "monitoring": [
         {
@@ -2388,10 +2414,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/294187/2013",
-          "effective_date": "2013-01-01",
+          "effective_date": "2018-09-19",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/silybi-mariani-fructus",
-          "source_quote_verbatim": "Silybi mariani fructus - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/294187/2013",
+          "source_quote_verbatim": "Final European Union herbal monograph on Silybum marianum (L.) Gaertn., fructus Adopted Reference number (Ref: EMA/HMPC/294187/2013)",
           "note_tr": "EMA HMPC: Silimarin için genel klinik DDI riski düşük olup yüksek doz ekstraktlarda dar aralıklı CYP2C9 substratları izlenebilir."
         },
         {
@@ -2464,20 +2490,38 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "VERY_LOW_4",
-      "summary_tr": "PASİF İZLEM (C): Yüksek doz propolis ekstraktı teorik olarak trombosit/kanama riskini artırabilir; arı alerjisi sorgulanmalıdır.",
-      "mechanism_tr": "Propolis flavonoidleri in-vitro trombosit agregasyonunu hafif baskılayabilir; ayrıca astım/polen alerjisinde anaflaksi riski taşır.",
-      "primary_directive_tr": "Antikoagülan alan hastada yoğun propolis ekstraktı kullanılıyorsa ekimoz/kanama ve arı-polen alerji öyküsünü sorgulayınız.",
+      "summary_tr": "KANAMA & ALERJİ İZLEMİ (C): Arı sütü varfarinde INR artışı yapabilir; arı ürünleri astımlı/atopik hastalarda anafilaksi riski taşır.",
+      "mechanism_tr": "Arı sütü (royal jelly) varfarin kullananlarda INR yükselmesi ve hematüri olgularıyla ilişkilendirilmiştir; standardize propolis (EPP-AF®) insan CYP kokteyl çalışmasında majör CYP inhibisyonu göstermemiştir ancak astım/atopide ciddi anafilaksi riski taşır.",
+      "primary_directive_tr": "Antikoagülan alan hastada yoğun propolis ekstresi kullanılıyorsa ekimoz/kanama ve arı-polen alerji öyküsünü sorgulayınız.",
       "onset_washout_tr": "Alerjik reaksiyon dakikalar içinde; kanama izlemi 1–2 hafta.",
       "monitoring": [],
       "source_assertions": [
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:24449611",
-          "effective_date": "2013-01-01",
-          "section": "Eur J Dermatol 2013",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/24449611/",
-          "source_quote_verbatim": "Allergic reactions to insect secretions. (Eur J Dermatol, 2013 Nov-Dec)",
-          "note_tr": "Klinik derleme: Propolis ve arı sütü duyarlı/astımlı bireylerde ciddi alerjik reaksiyon ve anafilaksiye yol açabilir."
+          "identifier": "PMID:16553520",
+          "effective_date": "2006-01-01",
+          "section": "Pharmacotherapy 2006 (Lee & Fermo)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16553520/",
+          "source_quote_verbatim": "Warfarin and royal jelly interaction. (Pharmacotherapy, 2006 Apr)",
+          "note_tr": "Klinik olgu raporu (Lee & Fermo): Arı sütü (royal jelly) varfarin kullanan hastada belirgin INR yükselmesi ve hematüri ile ilişkilendirilmiştir."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "DOI:10.1016/j.jep.2019.112174",
+          "effective_date": "2019-12-01",
+          "section": "J Ethnopharmacol 2019 (Cusinato et al.)",
+          "url": "https://doi.org/10.1016/j.jep.2019.112174",
+          "source_quote_verbatim": "Evaluation of potential herbal-drug interactions of a standardized propolis extract (EPP-AF®) using an in vivo cocktail approach (Journal of Ethnopharmacology, 2019)",
+          "note_tr": "İnsan in-vivo CYP kokteyl çalışması: Standardize propolis ekstresi (EPP-AF®) CYP1A2/2C9/2C19/2D6/3A üzerinde klinik etkileşim (<%20) oluşturmamıştır."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:18419679",
+          "effective_date": "2008-01-01",
+          "section": "J Dermatol 2008 (Katayama et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/18419679/",
+          "source_quote_verbatim": "Case of anaphylaxis caused by ingestion of royal jelly. (J Dermatol, 2008 Apr)",
+          "note_tr": "Klinik olgu raporu: Arı sütü alımına bağlı ağır anafilaksi (astım/atopi öyküsü yüksek risk faktörüdür)."
         }
       ]
     },
@@ -2557,10 +2601,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/199774/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2013-07-23",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/plantaginis-ovatae-seminis-tegumentum",
-          "source_quote_verbatim": "Plantaginis ovatae seminis tegumentum - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/199774/2012",
+          "source_quote_verbatim": "Revision 1 Final Community herbal monograph on Plantago ovata Forssk., seminis tegumentum Adopted Reference number (Ref: EMA/HMPC/199774/2012)",
           "note_tr": "EMA HMPC: Plantago ovata (Psyllium) lityum, karbamazepin, kalp glikozitleri ve tiroid hormonlarının oral emilimini geciktirir."
         }
       ]
@@ -2592,10 +2636,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/289430/2009",
-          "effective_date": "2009-01-01",
+          "effective_date": "2016-01-18",
           "section": "Sec. 4.3 Contraindications",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hederae-helicis-folium",
-          "source_quote_verbatim": "Hederae helicis folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/289430/2009",
+          "source_quote_verbatim": "community herbal monograph on Hedera helix L., folium Adopted Reference number (Ref: EMA/HMPC/289430/2009)",
           "note_tr": "EMA HMPC (Well-Established Use): 2 yaş altı çocuklarda sekretolitik ilaçlarla solunum semptomlarının ağırlaşma riski nedeniyle kontrendike."
         },
         {
@@ -2631,10 +2675,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/289430/2009",
-          "effective_date": "2009-01-01",
+          "effective_date": "2016-01-18",
           "section": "Sec. 4.4 Special Warnings",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hederae-helicis-folium",
-          "source_quote_verbatim": "Hederae helicis folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/289430/2009",
+          "source_quote_verbatim": "community herbal monograph on Hedera helix L., folium Adopted Reference number (Ref: EMA/HMPC/289430/2009)",
           "note_tr": "EMA HMPC: Opiat/santral antitüsiflerle (kodein, dekstrometorfan) tıbbi öneri olmadan eşzamanlı kullanım önerilmez."
         },
         {
@@ -2659,7 +2703,7 @@
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
       "summary_tr": "HEPATOTOKSİSİTE UYARISI (D): Afrika Sardunyası (Pelargonium/Umca) karaciğer hastalığında hepatit olguları nedeniyle kesilmelidir.",
-      "mechanism_tr": "EMA ve BfArM farmakovijilans verilerinde Pelargonium sidoides ekstraktlarıyla ilişkili kolestatik/hepatoselüler karaciğer hasarı olguları bildirilmiştir.",
+      "mechanism_tr": "EMA ve BfArM farmakovijilans verilerinde Pelargonium sidoides ekstreleriyla ilişkili kolestatik/hepatoselüler karaciğer hasarı olguları bildirilmiştir.",
       "primary_directive_tr": "Altta yatan karaciğer hastalığında (Child-Pugh A/B/C) Afrika sardunyası preparatlarını kullanmayınız; sarılık veya koyu idrar gelişirse derhal kesip ALT/bilirubin bakınız.",
       "onset_washout_tr": "DILI genellikle başlangıçtan 1–4 hafta içinde ortaya çıkar.",
       "monitoring": [
@@ -2682,10 +2726,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/444243/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2024-07-12",
           "section": "Sec. 4.4 & 4.8 Hepatotoxicity",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/pelargonii-radix",
-          "source_quote_verbatim": "Pelargonii radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/444243/2015",
+          "source_quote_verbatim": "European Union herbal monograph — Pelargonii radix - herbal medicinal product (Ref: EMA/HMPC/444243/2015)",
           "note_tr": "EMA HMPC: Hepatotoksisite ve hepatit vakaları bildirilmiştir; karaciğer fonksiyon bozukluğu gelişirse tedavi derhal kesilmelidir."
         },
         {
@@ -2718,10 +2762,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/444243/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2024-07-12",
           "section": "Sec. 4.2 Paediatric Use",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/pelargonii-radix",
-          "source_quote_verbatim": "Pelargonii radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/444243/2015",
+          "source_quote_verbatim": "European Union herbal monograph — Pelargonii radix - herbal medicinal product (Ref: EMA/HMPC/444243/2015)",
           "note_tr": "EMA HMPC: Küçük çocuk ve bebeklerde yeterli güvenlilik verisi bulunmadığından kullanılmamalıdır."
         }
       ]
@@ -2741,7 +2785,7 @@
       "action_tier": "C",
       "liverpool_grade": "VERY_LOW_4",
       "summary_tr": "PASİF İZLEM (C): Afrika Sardunyası (kumarin bileşenleri) antikoagülanlarla teorik kanama/INR izlemi gerektirir.",
-      "mechanism_tr": "Kök ekstraktındaki umckalin benzeri kumarin türevleri klinik olarak güçlü K vit. antagonisti olmamakla birlikte üretici KÜB'lerinde kanama eğiliminde tedbir yer alır.",
+      "mechanism_tr": "Kök ekstresindaki umckalin benzeri kumarin türevleri klinik olarak güçlü K vit. antagonisti olmamakla birlikte üretici KÜB'lerinde kanama eğiliminde tedbir yer alır.",
       "primary_directive_tr": "Varfarin/DOAC kullanan hastada diş eti/burun kanaması gelişirse Afrika sardunyasını kesip INR kontrolü yapınız.",
       "onset_washout_tr": "Kullanım süresi boyunca (genellikle 7–14 gün) kanama bulgusu sorgulanır.",
       "monitoring": [],
@@ -2749,10 +2793,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/444243/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2024-07-12",
           "section": "Sec. 4.5 & 4.8",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/pelargonii-radix",
-          "source_quote_verbatim": "Pelargonii radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/444243/2015",
+          "source_quote_verbatim": "European Union herbal monograph — Pelargonii radix - herbal medicinal product (Ref: EMA/HMPC/444243/2015)",
           "note_tr": "EMA HMPC: Klinik etkileşim kanıtı sınırlı, hafif mukozal kanama bildirimleri nedeniyle antikoagülan altında pasif izlem önerilir."
         }
       ]
@@ -2794,19 +2838,19 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/228759/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2020-04-02",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/sennae-folium",
-          "source_quote_verbatim": "Sennae folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/228759/2016",
+          "source_quote_verbatim": "assessment report on Senna alexandrina Mill. (Cassia senna L.; Cassia angustifolia Vahl) 1, folium and fructus - Revision 1 Adopted Reference number (Ref: EMA/HMPC/228759/2016)",
           "note_tr": "EMA HMPC (Sennae folium): Hipokalemi yoluyla kalp glikozidi (digoksin) etkisini ve toksisitesini potansiyalize eder."
         },
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/331117/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2012-08-24",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix",
-          "source_quote_verbatim": "Liquiritiae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/331117/2012",
+          "source_quote_verbatim": "Community herbal monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat. and/or Glycyrrhiza uralensis Fisch, radix - First version Adopted Reference number (Ref: EMA/HMPC/331117/2012)",
           "note_tr": "EMA HMPC (Liquiritiae radix): Meyan kökü hipokalemi yoluyla digoksin toksisitesini artırır."
         },
         {
@@ -2828,7 +2872,6 @@
       ],
       "target_atc_prefixes": [
         "C01BD01",
-        "C01BA",
         "C07AA07",
         "J01FA",
         "J01MA",
@@ -2865,19 +2908,19 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/228759/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2020-04-02",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/sennae-folium",
-          "source_quote_verbatim": "Sennae folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/228759/2016",
+          "source_quote_verbatim": "assessment report on Senna alexandrina Mill. (Cassia senna L.; Cassia angustifolia Vahl) 1, folium and fructus - Revision 1 Adopted Reference number (Ref: EMA/HMPC/228759/2016)",
           "note_tr": "EMA HMPC (Senna): Hipokalemi nedeniyle QT aralığını uzatan ilaçlar ve antiaritmiklerle eşzamanlı kullanım önerilmez."
         },
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/331117/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2012-08-24",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix",
-          "source_quote_verbatim": "Liquiritiae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/331117/2012",
+          "source_quote_verbatim": "Community herbal monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat. and/or Glycyrrhiza uralensis Fisch, radix - First version Adopted Reference number (Ref: EMA/HMPC/331117/2012)",
           "note_tr": "EMA HMPC (Meyan Kökü): Hipokalemi kaynaklı QT uzaması / antiaritmik etkileşimi."
         }
       ]
@@ -2889,10 +2932,14 @@
         "licorice"
       ],
       "target_atc_prefixes": [
-        "C03AA",
         "C03BA",
         "C03CA",
-        "H02AB"
+        "H02AB",
+        "C09BA",
+        "C09DA",
+        "C09DX",
+        "C09BX",
+        "C07BB"
       ],
       "target_group_label_tr": "Tiyazid / Loop Diüretikler & Sistemik Kortikosteroidler",
       "route_scope": "SYSTEMIC_ALL",
@@ -2915,19 +2962,19 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/228759/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2020-04-02",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/sennae-folium",
-          "source_quote_verbatim": "Sennae folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/228759/2016",
+          "source_quote_verbatim": "assessment report on Senna alexandrina Mill. (Cassia senna L.; Cassia angustifolia Vahl) 1, folium and fructus - Revision 1 Adopted Reference number (Ref: EMA/HMPC/228759/2016)",
           "note_tr": "EMA HMPC (Senna): Diüretikler ve adrenokortikosteroidlerle eşzamanlı kullanımda elektrolit/potasyum kaybı şiddetlenir."
         },
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/331117/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2012-08-24",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix",
-          "source_quote_verbatim": "Liquiritiae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/331117/2012",
+          "source_quote_verbatim": "Community herbal monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat. and/or Glycyrrhiza uralensis Fisch, radix - First version Adopted Reference number (Ref: EMA/HMPC/331117/2012)",
           "note_tr": "EMA HMPC (Meyan Kökü): Tiyazid/loop diüretik ve kortikosteroidlerle ağır hipokalemi riski."
         }
       ]
@@ -2965,10 +3012,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/331117/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2012-08-24",
           "section": "Sec. 4.4 & 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix",
-          "source_quote_verbatim": "Liquiritiae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/331117/2012",
+          "source_quote_verbatim": "Community herbal monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat. and/or Glycyrrhiza uralensis Fisch, radix - First version Adopted Reference number (Ref: EMA/HMPC/331117/2012)",
           "note_tr": "EMA HMPC: Meyan kökü antihipertansiflerin etkisini antagonize edebilir; hipertansiyon hastalarında kaçınılmalıdır."
         }
       ]
@@ -2986,7 +3033,7 @@
       "special_context": "CIRRHOSIS_CHILD_PUGH",
       "action_tier": "X",
       "liverpool_grade": "HIGH_1",
-      "summary_tr": "KONTRENDİKE DILI (X): Yüksek doz yeşil çay (EGCG) ekstraktı LiverTox Skor A hepatotoksindir; sirozda kesinlikle yasaktır.",
+      "summary_tr": "KONTRENDİKE DILI (X): Yüksek doz yeşil çay (EGCG) ekstresi LiverTox Skor A hepatotoksindir; sirozda kesinlikle yasaktır.",
       "mechanism_tr": "Konsantre kateşinler (özellikle aç karnına ≥800 mg/gün EGCG) mitokondriyal oksidatif stres ile akut hepatoselüler karaciğer yetmezliğine yol açabilir.",
       "primary_directive_tr": "Yeşil çay/EGCG zayıflama kapsülünü derhal sonlandırınız; ALT, AST ve bilirubin ölçünüz (normal demleme çay bu riski taşımaz).",
       "onset_washout_tr": "Akut hepatotoksisite genellikle 2–12 hafta içinde ortaya çıkar.",
@@ -3010,7 +3057,7 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK547925",
-          "effective_date": "2012-01-01",
+          "effective_date": "2020-11-20",
           "section": "NCBI Bookshelf LiverTox",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK547925/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Green Tea (NBK547925)",
@@ -3038,26 +3085,32 @@
       ],
       "target_atc_prefixes": [
         "C07AA12",
-        "L01XG01",
         "B01AA",
         "C10AA07",
         "C10AA05"
       ],
-      "target_group_label_tr": "Nadolol / Bortezomib / Rosuvastatin / Varfarin",
+      "target_group_label_tr": "Nadolol / Rosuvastatin / Atorvastatin / Varfarin",
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "D",
       "liverpool_grade": "HIGH_1",
-      "summary_tr": "ETKİNLİK KAYBI (D): Yeşil çay kateşinleri nadolol EAA'sını %85 azaltır (OATP1A2) ve bortezomib/varfarin etkisini bozar.",
-      "mechanism_tr": "EGCG intestinal OATP1A2 taşıyıcısını bloke ederek nadolol ve kısmen rosuvastatin/atorvastatin emilimini düşürür; boronik asit yapılı bortezomibi doğrudan şelatlar.",
-      "primary_directive_tr": "Bortezomib veya nadolol tedavisinde yeşil çay ve EGCG ekstraktını tamamen kesiniz; varfarinde aşırı yeşil çay tüketiminden kaçınıp INR izleyiniz.",
+      "summary_tr": "EMİLİM & INR ETKİLEŞİMİ (D): Yeşil çay kateşinleri (EGCG) OATP1A2 blokajıyla nadolol (-%85) ve rosuvastatin (-%19) düzeyini azaltır.",
+      "mechanism_tr": "EGCG intestinal OATP1A2/2B1 alım taşıyıcılarını inhibe ederek nadolol ve rosuvastatin oral biyoyararlanımını düşürür; yüksek miktarda yeşil çay varfarinde INR dengesini bozabilir.",
+      "primary_directive_tr": "Nadolol veya rosuvastatin ile konsantre EGCG ekstresini eşzamanlı kullanmayınız; varfarinde aşırı yeşil çay tüketiminden kaçınıp 5–7 günde INR izleyiniz.",
       "onset_washout_tr": "OATP1A2 inhibisyonu ilk dozda başlar; kesim sonrası 24–72 saatte düzelir.",
       "monitoring": [
         {
-          "parameter_tr": "INR (Varfarin varsa) veya Kalp Hızı/KB (Nadolol)",
+          "parameter_tr": "INR (Varfarin varsa)",
           "loinc_code": "6301-6",
           "ucum_unit": "{INR}",
           "timing_tr": "Değişiklikten 5–7 gün sonra",
-          "threshold_tr": "INR <2,0 ise yeşil çay tüketimini kısıtlayın"
+          "threshold_tr": "INR <2,0 ise yeşil çay tüketimini kısıtlayınız"
+        },
+        {
+          "parameter_tr": "Kalp Hızı (Beta-bloker varsa)",
+          "loinc_code": "8867-4",
+          "ucum_unit": "{beats}/min",
+          "timing_tr": "Etkinlik kaybı şüphesinde",
+          "threshold_tr": "Kontrolsüz taşikardi veya KB artışında yeşil çay ekstresini kesiniz"
         }
       ],
       "source_assertions": [
@@ -3069,6 +3122,15 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/24419562/",
           "source_quote_verbatim": "Green tea ingestion greatly reduces plasma concentrations of nadolol in healthy subjects. (Clin Pharmacol Ther, 2014 Apr)",
           "note_tr": "İnsan PK çalışması: Yeşil çay tüketimi sağlıklı gönüllülerde nadolol plazma düzeyini %85 oranında azaltmıştır (OATP1A2)."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "DOI:10.2147/dddt.s130050",
+          "effective_date": "2017-05-01",
+          "section": "Drug Des Devel Ther 2017 (Kim et al.)",
+          "url": "https://doi.org/10.2147/dddt.s130050",
+          "source_quote_verbatim": "Effect of epigallocatechin-3-gallate, major ingredient of green tea, on the pharmacokinetics of rosuvastatin in healthy volunteers (DDDT, 2017)",
+          "note_tr": "İnsan PK çalışması (Kim et al.): EGCG rosuvastatin EAA'sını %19, Cmax'ını %15 azaltmıştır (OATP1A2/2B1)."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
@@ -3098,10 +3160,10 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "KANAMA RİSKİ (D): Ginkgo biloba veya yüksek doz sarımsak ekstraktı antikoagülan/antiagregan/NSAİİ ile kanamayı artırır.",
-      "mechanism_tr": "Ginkgolid B PAF (trombosit aktive edici faktör) antagonizması; sarımsak ajöen bileşenleri trombosit agregasyon inhibisyonu ile hemostazı zayıflatır.",
-      "primary_directive_tr": "Antikoagülan, ikili antiagregan veya elektif cerrahi öncesi (en az 7–14 gün önce) Ginkgo ve yüksek doz sarımsak kapsülünü kesiniz.",
-      "onset_washout_tr": "Cerrahi öncesi en az 7–14 gün önce sonlandırılmalıdır.",
+      "summary_tr": "KANAMA RİSKİ (D): Ginkgo biloba veya yüksek doz sarımsak ekstresi antikoagülan/antiagregan/NSAİİ ile kanamayı artırır.",
+      "mechanism_tr": "Ginkgolid B PAF (trombosit aktive edici faktör) antagonizması; sarımsak ajoen bileşenleri trombosit agregasyon inhibisyonu ile hemostazı zayıflatır.",
+      "primary_directive_tr": "Antikoagülan, ikili antiagregan veya elektif cerrahiden en az 7–14 gün önce Ginkgo ve yüksek doz sarımsak kapsülünü kesiniz.",
+      "onset_washout_tr": "Elektif cerrahiden en az 7–14 gün önce sonlandırılmalıdır.",
       "monitoring": [
         {
           "parameter_tr": "Hemoglobin & INR (Varfarin varsa)",
@@ -3115,10 +3177,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/321097/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2015-04-08",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/ginkgo-folium",
-          "source_quote_verbatim": "Ginkgo folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/321097/2012",
+          "source_quote_verbatim": "Final European Union herbal monograph on Ginkgo biloba L., folium Adopted Reference number (Ref: EMA/HMPC/321097/2012)",
           "note_tr": "EMA HMPC: Antikoagülan (varfarin, dabigatran) ve antiplatelet ilaçlarla kanama riski artışı göz ardı edilemez."
         },
         {
@@ -3155,7 +3217,7 @@
       "action_tier": "D",
       "liverpool_grade": "LOW_3",
       "summary_tr": "NÖBET & CYP RİSKİ (D): Ginkgo biloba epilepsi hastasında nöbet eşiğini düşürebilir ve efavirenz/CYP2C19 düzeyini azaltabilir.",
-      "mechanism_tr": "Ginkgotoksin (4'-O-metilpiridoksin) GABA sentezini inhibe edebilir; ayrıca Ginkgo ekstraktı CYP2C19/2B6 indüksiyonuyla antikonvülzan/efavirenz maruziyetini düşürebilir.",
+      "mechanism_tr": "Ginkgotoksin (4'-O-metilpiridoksin) GABA sentezini inhibe edebilir; ayrıca Ginkgo ekstresi CYP2C19/2B6 indüksiyonuyla antikonvülzan/efavirenz maruziyetini düşürebilir.",
       "primary_directive_tr": "Epilepsi veya efavirenz tedavisindeki hastada Ginkgo biloba takviyesinden kaçınınız; kullanıldıysa valproat/fenitoin düzeyi kontrol ediniz.",
       "onset_washout_tr": "1–2 hafta içinde nöbet sıklığında artış veya serum düzeyi düşüşü görülebilir.",
       "monitoring": [
@@ -3171,10 +3233,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/321097/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2015-04-08",
           "section": "Sec. 4.4 & 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/ginkgo-folium",
-          "source_quote_verbatim": "Ginkgo folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/321097/2012",
+          "source_quote_verbatim": "Final European Union herbal monograph on Ginkgo biloba L., folium Adopted Reference number (Ref: EMA/HMPC/321097/2012)",
           "note_tr": "EMA HMPC: Epileptik hastalarda yeni nöbet tetiklenme riski dışlanamaz; efavirenzle birlikte önerilmez."
         }
       ]
@@ -3192,9 +3254,9 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "VİROLOJİK KAYIP (D): Yüksek doz sarımsak ekstraktı sakinavir plazma düzeyini ~%50 azaltır (CYP3A4/P-gp indüksiyonu).",
-      "mechanism_tr": "Uzun süreli konsantre sarımsak takviyesi bağırsak P-gp ve CYP3A4 ekspresyonunu artırarak proteaz inhibitörü maruziyetini düşürür.",
-      "primary_directive_tr": "HIV proteaz inhibitörü kullanan hastada sarımsak kapsülü/ekstraktını kesiniz (mutfaktaki normal gıda tüketimi bu kapsamda değildir).",
+      "summary_tr": "VİROLOJİK KAYIP (D): Yüksek doz sarımsak ekstresi bağırsak P-gp indüksiyonuyla sakinavir plazma düzeyini ~%51 azaltır.",
+      "mechanism_tr": "İnsan PK çalışmalarında (Piscitelli 2002; Hajda 2010) konsantre sarımsak ekstresinin bağırsak P-gp (ABCB1) ekspresyonunu artırdığı (~%131), ancak hepatik/enterik CYP3A4 aktivitesini anlamlı değiştirmediği kanıtlanmıştır.",
+      "primary_directive_tr": "HIV proteaz inhibitörü kullanan hastada sarımsak kapsülü/ekstresini kesiniz (mutfaktaki normal gıda tüketimi bu kapsamda değildir).",
       "onset_washout_tr": "İndüksiyon 2–3 haftalık kullanımda belirginleşir; kesim sonrası 10–14 günde geriler.",
       "monitoring": [],
       "source_assertions": [
@@ -3206,6 +3268,15 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/11740713/",
           "source_quote_verbatim": "The effect of garlic supplements on the pharmacokinetics of saquinavir. (Clin Infect Dis, 2002 Jan 15)",
           "note_tr": "İnsan PK çalışması: Sarımsak takviyesi sağlıklı gönüllülerde sakinavir EAA'sını %51 oranında azaltmıştır."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:20933082",
+          "effective_date": "2010-01-01",
+          "section": "Eur J Pharm Sci 2010 (Hajda et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/20933082/",
+          "source_quote_verbatim": "Garlic extract induces intestinal P-glycoprotein, but exhibits no effect on intestinal and hepatic CYP3A4 in humans. (Eur J Pharm Sci, 2010 Dec 23)",
+          "note_tr": "İnsan mekanistik PK çalışması (Hajda et al.): Sarımsak ekstresi bağırsak P-gp'sini indükler (%131), ancak enterik/hepatik CYP3A4 üzerinde etki göstermez."
         }
       ]
     },
@@ -3221,9 +3292,9 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "INR DÜŞÜŞÜ (D): Ginseng (Panax/Amerikan) kontrollü insan çalışmasında varfarin pik INR ve EAA'sını düşürmüştür.",
-      "mechanism_tr": "Ginsenosidler hepatik enzim indüksiyonu üzerinden varfarin klirensini artırarak antikoagülan etkinliği azaltabilir.",
-      "primary_directive_tr": "Varfarin kullanan hastada ginseng takviyesini kesiniz; başlandıysa veya kesildiyse 7–10 gün içinde INR kontrolü yapınız.",
+      "summary_tr": "INR DÜŞÜŞÜ (D): Amerikan ginsengi (P. quinquefolius) RKÇ'de varfarin pik INR ve EAA'sını düşürür; Asya ginsengi nötrdür.",
+      "mechanism_tr": "Amerikan ginsengi (Panax quinquefolius) çift-kör RKÇ'de (Yuan 2004) varfarin klirensini artırarak pik INR'yi düşürmüştür; sağlıklı gönüllülerde Asya ginsengi (P. ginseng, Jiang 2004) varfarin PK/PD'sini değiştirmemiş olup ürün etiketi tür karışıklığı riski nedeniyle izlem gerekir.",
+      "primary_directive_tr": "Varfarin kullanan hastada Amerikan ginsengi veya türü belirsiz ginseng takviyesini kesiniz; başlama/kesmede 7–10 gün içinde INR kontrolü yapınız.",
       "onset_washout_tr": "1–2 hafta içinde INR düşüşü gelişebilir.",
       "monitoring": [
         {
@@ -3242,7 +3313,16 @@
           "section": "Ann Intern Med 2004 (Yuan et al.)",
           "url": "https://pubmed.ncbi.nlm.nih.gov/15238367/",
           "source_quote_verbatim": "Brief communication: American ginseng reduces warfarin's effect in healthy patients: a randomized, controlled Trial. (Ann Intern Med, 2004 Jul 6)",
-          "note_tr": "RKÇ (Ann Intern Med): Amerikan ginsengi sağlıklı gönüllülerde varfarin pik INR'sini ve EAA'sını anlamlı düşürmüştür."
+          "note_tr": "RKÇ (Ann Intern Med): Amerikan ginsengi (Panax quinquefolius) sağlıklı gönüllülerde varfarin pik INR'sini ve EAA'sını anlamlı düşürmüştür."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:15089812",
+          "effective_date": "2004-01-01",
+          "section": "Br J Clin Pharmacol 2004 (Jiang et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/15089812/",
+          "source_quote_verbatim": "Effect of St John's wort and ginseng on the pharmacokinetics and pharmacodynamics of warfarin in healthy subjects. (Br J Clin Pharmacol, 2004 May)",
+          "note_tr": "İnsan çapraz RKÇ (Jiang et al.): Asya ginsengi (Panax ginseng) sağlıklı gönüllülerde varfarin PK/PD ve INR değerlerini değiştirmemiştir."
         }
       ]
     },
@@ -3251,8 +3331,7 @@
       "supplement_ids": [
         "ginseng",
         "bitter_melon",
-        "black_seed",
-        "cassia_cinnamon"
+        "black_seed"
       ],
       "target_atc_prefixes": [
         "A10A",
@@ -3264,8 +3343,8 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "HİPOGLİSEMİ RİSKİ (D): Kudret narı/Ginseng/Çörek otu/Yüksek doz tarçın insülin ve sülfonilüreyle aditif hipoglisemi yapabilir.",
-      "mechanism_tr": "İnsülin sekretagog ve insülin-mimetik fitokimyasallar (özellikle kudret narı charantin/polipeptid-p) sülfonilüre veya insülinle glukoz düşüşünü şiddetlendirir.",
+      "summary_tr": "HİPOGLİSEMİ RİSKİ (D): Kudret narı/Ginseng/Çörek otu insülin ve sülfonilüreyle aditif hipoglisemi yapabilir.",
+      "mechanism_tr": "Kudret narındaki charantin/polipeptid-p insülin-mimetik etki gösterir (tohumları G6PD eksikliğinde favizm-benzeri hemoliz yapabilir); çörek otu-gliklazid etkileşimi preklinik (sıçan) veriye dayanır.",
       "primary_directive_tr": "İnsülin/sülfonilüre alan hastada kudret narı veya yoğun hipoglisemik takviyeyi kesiniz; ilk 1 hafta sık kapiller kan şekeri izlemi yapınız.",
       "onset_washout_tr": "İlk birkaç gün içinde açlık/gece hipoglisemisi gelişebilir.",
       "monitoring": [
@@ -3291,10 +3370,10 @@
           "source_type": "PEER_REVIEWED_STUDY",
           "identifier": "PMID:34327715",
           "effective_date": "2021-01-01",
-          "section": "Biopharm Drug Dispos 2021",
+          "section": "Biopharm Drug Dispos 2021 (Preclinical Rat)",
           "url": "https://pubmed.ncbi.nlm.nih.gov/34327715/",
           "source_quote_verbatim": "Effect of Nigella sativa oil on pharmacokinetics and pharmacodynamics of gliclazide in rats. (Biopharm Drug Dispos, 2021 Sep)",
-          "note_tr": "PK/PD çalışması: Çörek otu yağı sülfonilüre (gliklazid) hipoglisemik etkisini modüle eder."
+          "note_tr": "Preklinik (sıçan) PK/PD çalışması: Çörek otu yağı sülfonilüre (gliklazid) hipoglisemik etkisini modüle etmiştir (insan verisi sınırlı)."
         }
       ]
     },
@@ -3311,9 +3390,9 @@
       "special_context": "CIRRHOSIS_CHILD_PUGH",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "HEPATOTOKSİSİTE (D): Piperinli yüksek biyoyararlanımlı kurkumin/zerdeçal kapsülleri LiverTox Skor B DILI nedenidir.",
-      "mechanism_tr": "Piperin kurkumin biyoyararlanımını 20 kat artırmakta; özellikle HLA-B*35:01 taşıyıcılarında ve kronik karaciğer hastalığında akut hepatoselüler hasar bildirilmiştir.",
-      "primary_directive_tr": "Karaciğer hastalığında piperinli/konsantre kurkumin kapsülünü sonlandırınız; ALT/AST ve bilirubin kontrolü yapınız (mutfak baharatı bu riski taşımaz).",
+      "summary_tr": "HEPATOTOKSİSİTE (D): Piperinli/yüksek biyoyararlanımlı zerdeçal kapsülleri LiverTox Skor A DILI nedenidir.",
+      "mechanism_tr": "Güncel LC-MS/MS insan çalışmaları piperinin serbest kurkumini dramatik artırmaktan ziyade CYP3A4/CYP2C9/UGT/P-gp blokajı oluşturduğunu göstermektedir; HLA-B*35:01 taşıyıcılarında ve kronik karaciğer hastalığında akut hepatoselüler hasar (DILIN) bildirilmiştir.",
+      "primary_directive_tr": "Karaciğer hastalığında piperinli/konsantre kurkumin kapsülünü sonlandırınız; ALT, AST ve bilirubin kontrolü yapınız (mutfak baharatı bu riski taşımaz).",
       "onset_washout_tr": "DILI genellikle 1–4 ay içinde gelişir; kesimle düzelir.",
       "monitoring": [
         {
@@ -3332,16 +3411,25 @@
           "section": "Am J Med 2023 (DILIN 10 Cases)",
           "url": "https://pubmed.ncbi.nlm.nih.gov/36252717/",
           "source_quote_verbatim": "Liver Injury Associated with Turmeric-A Growing Problem: Ten Cases from the Drug-Induced Liver Injury Network [DILIN]. (Am J Med, 2023 Feb)",
-          "note_tr": "DILIN prospektif vaka serisi (Am J Med 2023): Yüksek biyoyararlanımlı/piperinli zerdeçal takviyeleri akut hepatit ve karaciğer hasarı yapabilir."
+          "note_tr": "DILIN prospektif vaka serisi (Am J Med 2023): Yüksek biyoyararlanımlı/piperinli zerdeçal takviyeleri HLA-B*35:01 ilişkili akut hepatit yapabilir."
         },
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548561",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
+          "effective_date": "2022-08-29",
+          "section": "NCBI Bookshelf LiverTox (Score A)",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548561/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Turmeric (NBK548561)",
-          "note_tr": "NIH LiverTox (NBK548561): Konsantre/piperinli zerdeçal takviyeleri belgelenmiş DILI etkenidir."
+          "note_tr": "NIH LiverTox (NBK548561, Skor A): Konsantre/piperinli zerdeçal takviyeleri iyi belgelenmiş klinik DILI etkenidir."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "DOI:10.3389/fnut.2026.1981406",
+          "effective_date": "2026-10-16",
+          "section": "Front Nutr 2026 (Kaneko et al.)",
+          "url": "https://doi.org/10.3389/fnut.2026.1981406",
+          "source_quote_verbatim": "Enhancement without a rationale? Black pepper extract (piperine) in dietary supplements and the future of formulation: a perspective from Japan (Front. Nutr., 2026)",
+          "note_tr": "Güncel 2026 insan/farmakokinetik değerlendirmesi: Piperinli kurkumin ürünlerinde CYP3A4/UGT/P-gp blokajı ve güvenlik sınırları."
         }
       ]
     },
@@ -3359,15 +3447,24 @@
         "B01AE07",
         "B01AC",
         "L04AD02",
-        "L01XE"
+        "L02BA01",
+        "L01EA",
+        "L01EB",
+        "L01EC",
+        "L01ED",
+        "L01EF",
+        "L01EG",
+        "L01EJ",
+        "L01EL",
+        "L01EX"
       ],
-      "target_group_label_tr": "Antikoagülan / Antiagregan / Takrolimus / Kemoterapötikler",
+      "target_group_label_tr": "Tamoksifen / Takrolimus / Antikoagülan / TKI-CDK4/6 Onkoloji",
       "route_scope": "SYSTEMIC_ALL",
-      "action_tier": "C",
-      "liverpool_grade": "LOW_3",
-      "summary_tr": "CYP/P-gp & KANAMA (C): Piperinli kurkumin kapsülü CYP3A4/P-gp inhibisyonu ve antiplatelet etkiyle kanama/toksisite yapabilir.",
-      "mechanism_tr": "Piperin bağırsak CYP3A4 ve P-gp'yi inhibe ederek takrolimus ve bazı antikoagülan/onkolojik ilaçların düzeyini yükseltebilir; kurkumin trombosit agregasyonunu hafif azaltır.",
-      "primary_directive_tr": "Antikoagülan veya nakil immünsüpresanı altında piperinli kurkumin kapsüllerinden kaçınınız; kullanılıyorsa INR veya takrolimus vadi düzeyi izleyiniz.",
+      "action_tier": "D",
+      "liverpool_grade": "MODERATE_2",
+      "summary_tr": "ONKOLOJİ & CYP/P-gp (D): Kurkumin+piperin tamoksifen aktif metaboliti endoksifeni (-%13) azaltır; takrolimus ve kanama riskini artırır.",
+      "mechanism_tr": "İnsan PK çalışmasında (Hussaarts 2019) kurkumin+piperin tamoksifenin aktif metaboliti endoksifen EAA'sını anlamlı düşürmüştür; piperin CYP3A4/P-gp inhibisyonuyla takrolimus nefrotoksisitesi ve TKI/antikoagülan maruziyet değişikliği yaratır.",
+      "primary_directive_tr": "Tamoksifen, takrolimus, TKI/CDK4/6 inhibitörü veya antikoagülan altında piperinli kurkumin kapsüllerini kesiniz; kullanıldıysa takrolimus düzeyi veya INR izleyiniz.",
       "onset_washout_tr": "1–2 hafta içinde plazma düzeyi veya INR değişikliği izlenebilir.",
       "monitoring": [
         {
@@ -3381,21 +3478,30 @@
       "source_assertions": [
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:36252717",
-          "effective_date": "2023-01-01",
-          "section": "Am J Med 2023",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/36252717/",
-          "source_quote_verbatim": "Liver Injury Associated with Turmeric-A Growing Problem: Ten Cases from the Drug-Induced Liver Injury Network [DILIN]. (Am J Med, 2023 Feb)",
-          "note_tr": "DILIN 2023: Piperinli kurkumin kombinasyonları yüksek sistemik maruziyet ve hepatik/metabolik etkileşim riski taşır."
+          "identifier": "PMID:30909366",
+          "effective_date": "2019-01-01",
+          "section": "Cancers 2019 (Hussaarts et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/30909366/",
+          "source_quote_verbatim": "Impact of Curcumin (with or without Piperine) on the Pharmacokinetics of Tamoxifen. (Cancers (Basel), 2019 Mar 22)",
+          "note_tr": "İnsan PK çalışması (Hussaarts et al.): Kurkumin (+ piperin) meme kanseri hastalarında tamoksifenin aktif metaboliti endoksifen düzeyini anlamlı düşürmüştür."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:34620272",
-          "effective_date": "2021-01-01",
-          "section": "Pharmazie 2021",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/34620272/",
-          "source_quote_verbatim": "Tacrolimus and herbs interactions: a review. (Pharmazie, 2021 Oct 1)",
-          "note_tr": "Derleme: Kurkumin/piperin gibi CYP3A4/P-gp modülatörleri takrolimus düzeylerini değiştirebilir."
+          "identifier": "PMID:28104136",
+          "effective_date": "2017-01-01",
+          "section": "Transplant Proc 2017 (Nayeri et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/28104136/",
+          "source_quote_verbatim": "Acute Calcineurin Inhibitor Nephrotoxicity Secondary to Turmeric Intake: A Case Report. (Transplant Proc, 2017 Jan-Feb)",
+          "note_tr": "Klinik olgu raporu (Nayeri et al.): Yüksek doz zerdeçal alımına sekonder takrolimus düzeyi artışı ve akut nefrotoksisite."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:31748224",
+          "effective_date": "2020-01-01",
+          "section": "Drug Metab Dispos 2020",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31748224/",
+          "source_quote_verbatim": "Piperine Is a Mechanism-Based Inactivator of CYP3A. (Drug Metab Dispos, 2020 Feb)",
+          "note_tr": "Mekanistik PK çalışması: Piperin CYP3A enzimlerinin mekanizma-bazlı inaktivatörüdür."
         }
       ]
     },
@@ -3404,24 +3510,24 @@
       "supplement_ids": [
         "sage"
       ],
-      "target_group_label_tr": "Gebelik (Tuyon & Uterotonik Risk)",
+      "target_group_label_tr": "Gebelik (Tujon & Uterotonik Risk)",
       "route_scope": "ANY_INCLUDING_LAB",
       "special_context": "PREGNANCY",
       "action_tier": "D",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "GEBELİKTE KAÇININ (D): Adaçayı (Salvia officinalis) tuyon içeriği nedeniyle EMA HMPC tarafından gebelikte önerilmez.",
-      "mechanism_tr": "Adaçayındaki alfa/beta-tuyon nörotoksik potansiyel ve geleneksel uterotonik uyarı nedeniyle gebelik ve laktasyonda güvensiz kabul edilir.",
-      "primary_directive_tr": "Gebelik ve emzirme döneminde adaçayı çayı/ekstraktı/esansiyel yağını kullanmayınız (gargara amaçlı yutmadan harici kullanım hariç).",
+      "summary_tr": "GEBELİKTE KAÇININ (D): Adaçayı (Salvia officinalis) tujon içeriği nedeniyle EMA HMPC tarafından gebelikte önerilmez.",
+      "mechanism_tr": "Adaçayındaki alfa/beta-tujon nörotoksik potansiyel ve geleneksel uterotonik uyarı nedeniyle gebelik ve laktasyonda güvensiz kabul edilir.",
+      "primary_directive_tr": "Gebelik ve emzirme döneminde adaçayı çayı/ekstresi/esansiyel yağını kullanmayınız (gargara amaçlı yutmadan harici kullanım hariç).",
       "onset_washout_tr": "Gebelik boyunca kaçınılmalıdır.",
       "monitoring": [],
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/277152/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2017-07-13",
           "section": "Sec. 4.6 Pregnancy & Lactation",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salviae-officinalis-folium",
-          "source_quote_verbatim": "Salviae officinalis folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/277152/2015",
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Salvia officinalis L., folium - Revision 1 Adopted Reference number (Ref: EMA/HMPC/277152/2015)",
           "note_tr": "EMA HMPC: Güvenlilik verisi yetersizliği ve tuyon içeriği nedeniyle gebelik ve emzirme döneminde önerilmez."
         }
       ]
@@ -3440,8 +3546,8 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "LOW_3",
-      "summary_tr": "NÖBET EŞİĞİ & GABA (C): Adaçayındaki tuyon GABA-A reseptörünü antagonize ederek antikonvülzan/benzodiazepin etkisini bozabilir.",
-      "mechanism_tr": "Tuyon GABA-A kapılı klor kanallarını bloke eder; yüksek tüketimde veya uçucu yağda nöbet eşiği düşebilir ve GABAerjik ilaç yanıtı azalabilir.",
+      "summary_tr": "NÖBET EŞİĞİ & GABA (C): Adaçayındaki tujon GABA-A reseptörünü antagonize ederek antikonvülzan/benzodiazepin etkisini bozabilir.",
+      "mechanism_tr": "Tujon GABA-A kapılı klor kanallarını bloke eder; yüksek tüketimde veya uçucu yağda nöbet eşiği düşebilir ve GABAerjik ilaç yanıtı azalabilir.",
       "primary_directive_tr": "Epilepsi hastasında adaçayı yağı ve günlük yoğun adaçayı çayından kaçınınız; antikonvülzan/benzodiazepin kullananlarda tüketimi sınırlandırınız.",
       "onset_washout_tr": "Yüksek doz maruziyette saatler içinde nörolojik uyarılabilirlik artabilir.",
       "monitoring": [],
@@ -3449,10 +3555,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/277152/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2017-07-13",
           "section": "Sec. 4.5 Interactions",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salviae-officinalis-folium",
-          "source_quote_verbatim": "Salviae officinalis folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/277152/2015",
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Salvia officinalis L., folium - Revision 1 Adopted Reference number (Ref: EMA/HMPC/277152/2015)",
           "note_tr": "EMA HMPC: Salvia officinalis preparatları GABA reseptörü üzerinden etkiyen ilaçları (barbitürat, benzodiazepin) etkileyebilir."
         }
       ]
@@ -3476,10 +3582,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/372840/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2022-12-15",
           "section": "Sec. 4.2 & Public Statement on Estragole (EMA/HMPC/324960/2023)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/foeniculi-dulcis-fructus",
-          "source_quote_verbatim": "Foeniculi dulcis fructus - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/372840/2016",
+          "source_quote_verbatim": "European Union herbal monograph — Foeniculi dulcis fructus - herbal medicinal product (Ref: EMA/HMPC/372840/2016)",
           "note_tr": "EMA HMPC: Estragol güvenlilik sınırı nedeniyle 4 yaş altı çocuklarda rezene çayı/yağı önerilmez."
         }
       ]
@@ -3503,10 +3609,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/372840/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2022-12-15",
           "section": "Sec. 4.6 Pregnancy & Lactation",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/foeniculi-dulcis-fructus",
-          "source_quote_verbatim": "Foeniculi dulcis fructus - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/372840/2016",
+          "source_quote_verbatim": "European Union herbal monograph — Foeniculi dulcis fructus - herbal medicinal product (Ref: EMA/HMPC/372840/2016)",
           "note_tr": "EMA HMPC: Estragol maruziyeti nedeniyle gebelik ve emzirmede rezene preparatları kullanılmamalıdır."
         }
       ]
@@ -3581,9 +3687,9 @@
       "target_group_label_tr": "Antikoagülan & Antiagregan İlaçlar",
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
-      "liverpool_grade": "LOW_3",
+      "liverpool_grade": "VERY_LOW_4",
       "summary_tr": "KANAMA İZLEMİ (C): Çörek otu yağı (timokinon) trombosit agregasyonunu baskılayarak antikoagülan/antiagreganla kanama riskini artırabilir.",
-      "mechanism_tr": "Timokinon siklooksijenaz/tromboksan yolağını inhibe ederek aditif antiplatelet etki oluşturur; ayrıca CYP2D6/3A4 üzerinde modülasyon bildirilmiştir.",
+      "mechanism_tr": "İn vitro çalışmalarda (Enomoto 2001) timol/karvakrol ve çörek otu ekstresi araşidonik asit kaynaklı trombosit agregasyonunu inhibe etmiştir; ancak kontrollü insan pıhtılaşma PK/PD çalışması bulunmamaktadır.",
       "primary_directive_tr": "Antikoagülan veya ikili antiagregan kullanan hastada yüksek doz çörek otu yağı tüketiliyorsa kanama bulguları ve varfarinde INR izleyiniz.",
       "onset_washout_tr": "1–2 haftalık düzenli kullanımda değerlendirilmelidir.",
       "monitoring": [
@@ -3598,12 +3704,12 @@
       "source_assertions": [
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:38928095",
-          "effective_date": "2024-01-01",
-          "section": "Int J Mol Sci 2024",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/38928095/",
-          "source_quote_verbatim": "Cardiovascular Effects of Herbal Products and Their Interaction with Antihypertensive Drugs-Comprehensive Review. (Int J Mol Sci, 2024 Jun 9)",
-          "note_tr": "Kapsamlı kardiyovasküler bitki-ilaç etkileşimi derlemesi: Çörek otu (Nigella sativa) kardiyovasküler ve hemostatik etkileşim izlemi."
+          "identifier": "PMID:11256491",
+          "effective_date": "2001-01-01",
+          "section": "Biol Pharm Bull 2001 (Enomoto et al., In Vitro)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/11256491/",
+          "source_quote_verbatim": "Hematological studies on black cumin oil from the seeds of Nigella sativa L. (Biol Pharm Bull, 2001 Mar)",
+          "note_tr": "İn vitro hematolojik çalışma (Enomoto et al.): Çörek otu yağındaki timol/karvakrol bileşenleri trombosit agregasyonunu inhibe etmiştir (insan PK/PD çalışması yok — GRADE Çok Düşük)."
         }
       ]
     },
@@ -3624,8 +3730,8 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "HİPOTANSİYON İZLEMİ (C): Hibiskus veya Çörek otu antihipertansiflerle aditif kan basıncı düşüşü yapabilir (HCTZ PK dahil).",
-      "mechanism_tr": "Hibiskus antosiyaninleri ACE inhibisyonu/diürezle KB'yi düşürür ve hidroklorotiyazid farmakokinetiğini değiştirir; çörek otu vazodilatör etki ekler.",
+      "summary_tr": "HİPOTANSİYON İZLEMİ (C): Hibiskus veya çörek otu antihipertansiflerle aditif kan basıncı düşüşü yapabilir.",
+      "mechanism_tr": "İnsan RKÇ meta-analizlerinde hibiskus (ACE inhibisyonu/diürez) ve çörek otu (sistolik -3,3 mmHg) kan basıncını anlamlı düşürür; hibiskus-hidroklorotiyazid PK etkileşimi hayvan deneylerinde bildirilmiştir.",
       "primary_directive_tr": "Baş dönmesi/ortostatik semptom gelişirse hibiskus veya çörek otu tüketimini azaltınız/kesiniz ve ev kan basıncı ölçümü yapınız.",
       "onset_washout_tr": "1–2 hafta içinde aditif hipotansiyon görülebilir.",
       "monitoring": [
@@ -3649,12 +3755,21 @@
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
-          "identifier": "PMID:38952776",
-          "effective_date": "2024-01-01",
-          "section": "Avicenna J Phytomed 2024 (RCT)",
-          "url": "https://pubmed.ncbi.nlm.nih.gov/38952776/",
-          "source_quote_verbatim": "Roselle (Hibiscus sabdariffa L.) extract as an adjunct to valsartan in patients with mild chronic kidney disease: A double-blind randomized controlled clinical trial. (Avicenna J Phytomed, 2024 Jul-Aug)",
-          "note_tr": "Çift-kör RKÇ (2024): Hibiskus ekstraktının valsartan ile aditif antihipertansif etkisi."
+          "identifier": "PMID:27512971",
+          "effective_date": "2016-01-01",
+          "section": "J Hypertens 2016 (Sahebkar et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/27512971/",
+          "source_quote_verbatim": "A systematic review and meta-analysis of randomized controlled trials investigating the effects of supplementation with Nigella sativa (black seed) on blood pressure. (J Hypertens, 2016 Nov)",
+          "note_tr": "RKÇ Meta-Analizi (Sahebkar et al., 11 RKÇ, N=860): Çörek otu takviyesi sistolik KB'yi ortalama 3,26 mmHg düşürmüştür."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:21480802",
+          "effective_date": "2011-01-01",
+          "section": "J Med Food 2011 (Ndu et al., Animal)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21480802/",
+          "source_quote_verbatim": "Herb-drug interaction between the extract of Hibiscus sabdariffa L. and hydrochlorothiazide in experimental animals. (J Med Food, 2011 Jun)",
+          "note_tr": "Preklinik (hayvan) PK/PD çalışması: Hibiskus ekstresi hidroklorotiyazid atılım ve diürez yanıtını değiştirmiştir."
         }
       ]
     },
@@ -3688,11 +3803,11 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK623885",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
+          "effective_date": "2024-07-15",
+          "section": "NCBI Bookshelf LiverTox (Score D)",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK623885/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Cinnamon (NBK623885)",
-          "note_tr": "NIH LiverTox (NBK623885): Yüksek kumarin içeren Cassia tarçını takviyeleri duyarlı bireylerde akut hepatit yapabilir."
+          "note_tr": "NIH LiverTox (NBK623885, Skor D): Yüksek kumarin içeren Çin tarçını (Cassia) takviyeleri duyarlı bireylerde akut hepatit yapabilir."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
@@ -3702,6 +3817,15 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/25923145/",
           "source_quote_verbatim": "Do cinnamon supplements cause acute hepatitis? (Am J Case Rep, 2015 Apr 29)",
           "note_tr": "Klinik olgu raporu: Tarçın takviyesi ile ilişkili akut hepatit (özellikle statin eşzamanlılığında)."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "DOI:10.55730/1300-0144.5972",
+          "effective_date": "2025-02-18",
+          "section": "Turk J Med Sci 2025 (Mancak & Koca Çalışkan)",
+          "url": "https://doi.org/10.55730/1300-0144.5972",
+          "source_quote_verbatim": "Are cinnamon derivatives effective and safe for diabetes? (Turkish Journal of Medical Sciences, 2025)",
+          "note_tr": "Türkiye piyasa analizi (2025): Konsantre tarçın ekstrelerinde 43,73 mg/g'a varan yüksek kumarin düzeyleri saptanmıştır."
         }
       ]
     },
@@ -3724,8 +3848,8 @@
       "action_tier": "C",
       "liverpool_grade": "LOW_3",
       "summary_tr": "İZLEM (C): Yüksek doz Cassia tarçını kumarin içeriğiyle karaciğer toksisitesine eklenebilir ve varfarin INR'sini etkileyebilir.",
-      "mechanism_tr": "Kumarin hepatotoksik ilaçlarla (özellikle statin/metotreksat/izoniazid) aditif karaciğer yükü ve hafif antikoagülan/CYP2A6 modülasyonu oluşturabilir.",
-      "primary_directive_tr": "Varfarin veya hepatotoksik ilaç kullanan hastada yoğun Cassia tarçın kapsüllerinden kaçınınız; kullanılıyorsa ALT ve INR izleyiniz.",
+      "mechanism_tr": "Konsantre Çin tarçını (Cassia) ekstrelerinde yüksek kumarin (analizlerde 43,73 mg/g'a kadar) bulunmakta olup statin/metotreksat/izoniazid ile aditif hepatotoksisite (LiverTox Skor D) yapabilir; varfarin etkileşimi zayıf/teoriktir.",
+      "primary_directive_tr": "Hepatotoksik ilaç veya varfarin kullanan hastada yoğun Çin tarçını kapsüllerinden kaçınınız (mutfak Seylan tarçını düşük kumarinlidir); kullanılıyorsa ALT ve INR izleyiniz.",
       "onset_washout_tr": "2–4 hafta içinde laboratuvar izlemi önerilir.",
       "monitoring": [
         {
@@ -3740,11 +3864,11 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK623885",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
+          "effective_date": "2024-07-15",
+          "section": "NCBI Bookshelf LiverTox (Score D)",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK623885/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Cinnamon (NBK623885)",
-          "note_tr": "NIH LiverTox (NBK623885): Cassia tarçını kumarin içeriğiyle hepatotoksik ilaçlarda (statin vb.) karaciğer enzim izlemi gerektirir."
+          "note_tr": "NIH LiverTox (NBK623885, Skor D): Cassia tarçını kumarin içeriğiyle hepatotoksik ilaçlarda (statin vb.) karaciğer enzim izlemi gerektirir."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
@@ -3754,6 +3878,15 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/25923145/",
           "source_quote_verbatim": "Do cinnamon supplements cause acute hepatitis? (Am J Case Rep, 2015 Apr 29)",
           "note_tr": "Statin + tarçın takviyesi akut hepatit olgusu."
+        },
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "DOI:10.55730/1300-0144.5972",
+          "effective_date": "2025-02-18",
+          "section": "Turk J Med Sci 2025 (Mancak & Koca Çalışkan)",
+          "url": "https://doi.org/10.55730/1300-0144.5972",
+          "source_quote_verbatim": "Are cinnamon derivatives effective and safe for diabetes? (Turkish Journal of Medical Sciences, 2025)",
+          "note_tr": "Türkiye analizi (2025): Konsantre Cassia ekstrelerinde yüksek kumarin maruziyeti."
         }
       ]
     },
@@ -3783,17 +3916,17 @@
           "loinc_code": "8480-6",
           "ucum_unit": "mm[Hg]",
           "timing_tr": "Semptom varlığında ve 2 hafta içinde",
-          "threshold_tr": "SKB <100 mmHg veya nabız <55/dk ise alıcı kesin"
+          "threshold_tr": "SKB <100 mmHg veya nabız <55/dk ise alıç takviyesini kesiniz"
         }
       ],
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/159075/2014",
-          "effective_date": "2014-01-01",
+          "effective_date": "2016-06-17",
           "section": "Sec. 4.5 Assessment Report",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/crataegi-folium-cum-flore",
-          "source_quote_verbatim": "Crataegi folium cum flore - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/159075/2014",
+          "source_quote_verbatim": "Final European Union herbal monograph on Crataegus spp., folium cum flore Adopted Reference number (Ref: EMA/HMPC/159075/2014)",
           "note_tr": "EMA HMPC: Alıç için kesin klinik ilaç etkileşimi bildirilmemiştir; kardiyovasküler ilaçlarla teorik hemodinamik izlem uygundur."
         }
       ]
@@ -3810,11 +3943,11 @@
         "L04AD",
         "L04AX"
       ],
-      "target_group_label_tr": "İmmünsüpresanlar (Takrolimus / Siklosporin / Mikofenolat / Biyolojikler)",
+      "target_group_label_tr": "İmmünosüpresiflar (Takrolimus / Siklosporin / Mikofenolat / Biyolojikler)",
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "VERY_LOW_4",
-      "summary_tr": "İMMÜNMODÜLASYON (C): Ekinezya / Kara Mürver immün uyarım nedeniyle nakil ve otoimmün immünsüpresanlarda önerilmez.",
+      "summary_tr": "İMMÜNMODÜLASYON (C): Ekinezya / Kara Mürver immün uyarım nedeniyle nakil ve otoimmün immünosüpresiflarda önerilmez.",
       "mechanism_tr": "İmmünstimülan sitokin yanıtı teorik olarak nakil immünsüpresyonunu veya otoimmün hastalık kontrolünü zayıflatabilir (ekinezyada ayrıca CYP1A2/3A4 modülasyonu).",
       "primary_directive_tr": "Organ nakli veya aktif immünsüpresif tedavi alan hastalarda ekinezya ve yüksek doz kara mürver takviyelerinden kaçınınız.",
       "onset_washout_tr": "Kısa süreli (5–10 gün) kullanımda dahi otoimmün alevlenme/greft riski nedeniyle tedbir alınır.",
@@ -3823,10 +3956,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/48704/2014",
-          "effective_date": "2014-01-01",
+          "effective_date": "2015-12-11",
           "section": "Sec. 4.4 Special Warnings",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/echinaceae-purpureae-herba",
-          "source_quote_verbatim": "Echinaceae purpureae herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/48704/2014",
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Echinacea purpurea (L.) Moench., herba recens Adopted Reference number (Ref: EMA/HMPC/48704/2014)",
           "note_tr": "EMA HMPC: Ekinezya immünsüpresyon ve progresif sistemik/otoimmün hastalıklarda kullanılmamalıdır."
         }
       ]
@@ -3843,7 +3976,7 @@
       "route_scope": "SYSTEMIC_ALL",
       "action_tier": "C",
       "liverpool_grade": "LOW_3",
-      "summary_tr": "INR İZLEMİ (C): Yoğun turna yemişi (kızılcık) ekstraktı veya yüksek miktar papatya çayı varfarin INR'sini yükseltebilir.",
+      "summary_tr": "INR İZLEMİ (C): Yoğun turna yemişi (kızılcık) ekstresi veya yüksek miktar papatya çayı varfarin INR'sini yükseltebilir.",
       "mechanism_tr": "Flavonoidlerin CYP2C9 inhibisyonu ve papatyadaki hafif kumarin bileşenleri olgu serilerinde INR artışı ile ilişkilendirilmiştir (kontrollü PK'da etki düşüktür).",
       "primary_directive_tr": "Varfarin hastasında konsantre turna yemişi kapsülü veya günlük çok fincan papatya çayı başlanırsa 5–7 gün içinde INR kontrolü yapınız.",
       "onset_washout_tr": "5–14 gün içinde INR yükselmesi bildirilmiştir.",
@@ -3884,7 +4017,7 @@
       "liverpool_grade": "MODERATE_2",
       "summary_tr": "ETİKET KONTROLÜ (C): Multivitaminler K vitamini (varfarin INR düşüşü) ve A vitamini (izotretinoin toksisitesi) içerebilir.",
       "mechanism_tr": "Pek çok multivitamin kutusu 25–75 mcg K vitamini ve 2.500–5.000 IU A vitamini içerir; içerik kontrolsüz eklendiğinde INR veya retinoid toksisitesini tetikler.",
-      "primary_directive_tr": "Multivitamin ambalajını kontrol ediniz: İzotretinoin/asitretin altında A vitamini içermeyen form seçin; varfarinde K vitamini içeriği sabit tutulsun ve 5–7 günde INR ölçünüz.",
+      "primary_directive_tr": "Multivitamin ambalajını kontrol ediniz: İzotretinoin/asitretin altında A vitamini içermeyen form seçiniz; varfarinde K vitamini içeriği sabit tutulsun ve 5–7 günde INR ölçünüz.",
       "onset_washout_tr": "INR değişimi 3–7 günde ortaya çıkar.",
       "monitoring": [
         {
@@ -3915,15 +4048,100 @@
           "note_tr": "OpenFDA SPL (İzotretinoin): A vitamini içeren multivitaminlerden kesinlikle kaçınılmalıdır."
         }
       ]
+    },
+    {
+      "rule_id": "SUP_HDI_067",
+      "supplement_ids": [
+        "green_tea"
+      ],
+      "applies_to_formulations": [
+        "egcg_extract",
+        "tea_infusion"
+      ],
+      "target_atc_prefixes": [
+        "L01XG01"
+      ],
+      "target_group_label_tr": "Bortezomib (Boronik Asit Proteazom İnhibitörü)",
+      "route_scope": "SYSTEMIC_ALL",
+      "action_tier": "X",
+      "liverpool_grade": "MODERATE_2",
+      "summary_tr": "KONTRENDİKE (X): Yeşil çay polifenolleri (EGCG) bortezomibin boronik asit grubuna kovalent bağlanarak antikanser etkisini bloke eder.",
+      "mechanism_tr": "EGCG ve vicinal diol içeren yeşil çay kateşinleri bortezomib ile doğrudan siklik boronat kompleksi oluşturarak proteazom inhibisyonunu ve tümör apoptozunu nötralize eder (Golden 2009, Blood).",
+      "primary_directive_tr": "Bortezomib tedavisi süresince tüm yeşil çay içeceklerini ve EGCG kapsüllerini kesinlikle durdurunuz.",
+      "onset_washout_tr": "Doğrudan kimyasal inaktivasyon aynı gün içinde gelişir; tedavi boyunca tamamen kaçınılmalıdır.",
+      "monitoring": [],
+      "source_assertions": [
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:19190249",
+          "effective_date": "2009-01-01",
+          "section": "Blood 2009 (Golden et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/19190249/",
+          "source_quote_verbatim": "Green tea polyphenols block the anticancer effects of bortezomib and other boronic acid-based proteasome inhibitors. (Blood, 2009 Jun 4)",
+          "note_tr": "Deneysel/mekanistik çalışma (Blood 2009): EGCG ve yeşil çay polifenolleri bortezomibin boronik asit grubuna kovalent bağlanarak antikanser etkisini bloke eder."
+        }
+      ]
+    },
+    {
+      "rule_id": "SUP_HDI_068",
+      "supplement_ids": [
+        "cassia_cinnamon"
+      ],
+      "applies_to_formulations": [
+        "high_dose_cassia"
+      ],
+      "target_atc_prefixes": [
+        "A10A",
+        "A10BB",
+        "A10BX02",
+        "A10BX03"
+      ],
+      "target_group_label_tr": "İnsülin / Sülfonilüre / Glinid Antidiyabetikler",
+      "route_scope": "SYSTEMIC_ALL",
+      "action_tier": "C",
+      "liverpool_grade": "LOW_3",
+      "summary_tr": "GLUKOZ İZLEMİ (C): Yüksek doz Çin tarçını kapsülleri insülin/sülfonilüre ile hafif aditif glukoz düşüşü yapabilir.",
+      "mechanism_tr": "Yüksek doz tarçın ekstreleri insülin duyarlılığını hafif artırabilir; mutfaktaki standart Seylan tarçını baharat tüketimi klinik hipoglisemi riski oluşturmaz.",
+      "primary_directive_tr": "İnsülin/sülfonilüre altında yüksek doz tarçın kapsülü kullanılıyorsa ilk hafta kapiller kan şekeri izleyiniz ve kumarin riskine karşı Seylan formunu tercih ediniz.",
+      "onset_washout_tr": "İlk 1–2 hafta içinde hafif açlık glukoz düşüşü görülebilir.",
+      "monitoring": [
+        {
+          "parameter_tr": "Kan Glukozu (Kapiller / Venöz)",
+          "loinc_code": "2345-7",
+          "ucum_unit": "mg/dL",
+          "timing_tr": "İlk 7 gün açlık ve semptomda",
+          "threshold_tr": "<70 mg/dL ise tarçın kapsülünü kesiniz"
+        }
+      ],
+      "source_assertions": [
+        {
+          "source_type": "PEER_REVIEWED_STUDY",
+          "identifier": "PMID:24019277",
+          "effective_date": "2013-01-01",
+          "section": "Ann Fam Med 2013 (Allen et al.)",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/24019277/",
+          "source_quote_verbatim": "Cinnamon use in type 2 diabetes: an updated systematic review and meta-analysis. (Ann Fam Med, 2013 Sep-Oct)",
+          "note_tr": "RKÇ Meta-Analizi (Allen et al.): Tarçın takviyesi açlık kan glukozunda hafif azalma ile ilişkilidir."
+        },
+        {
+          "source_type": "NIH_LIVERTOX",
+          "identifier": "LiverTox:NBK623885",
+          "effective_date": "2024-07-15",
+          "section": "NCBI Bookshelf LiverTox (Score D)",
+          "url": "https://www.ncbi.nlm.nih.gov/books/NBK623885/",
+          "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Cinnamon (NBK623885)",
+          "note_tr": "NIH LiverTox (NBK623885, Skor D): Yüksek doz Cassia kapsüllerinde kumarin hepatotoksisitesi nedeniyle Seylan formu tercih edilir."
+        }
+      ]
     }
   ],
-  "verified_at": "2026-11-28",
+  "verified_at": "2026-11-30",
   "verification_summary": {
     "EMA_HMPC": 35,
     "TITCK_KUB": 8,
     "ANSM_2023": 8,
-    "PEER_REVIEWED_STUDY": 70,
-    "FDA_SPL": 14,
+    "PEER_REVIEWED_STUDY": 85,
+    "FDA_SPL": 13,
     "NIH_LIVERTOX": 11,
     "PEER_REVIEWED_GUIDELINE": 4,
     "EFSA_OPINION": 8,
@@ -3959,7 +4177,7 @@
       "domain_label_tr": "Kümülatif Hepatotoksisite (Çoklu HDS-DILI Yığılması)",
       "action_tier": "X",
       "liverpool_grade": "HIGH_1",
-      "summary_tr": "ÇOKLU HDS-DILI (X): ≥2 hepatotoksik konsantre ekstrakt/takviye birlikte akut karaciğer hasarı riskini katlar.",
+      "summary_tr": "ÇOKLU HDS-DILI (X): ≥2 hepatotoksik konsantre ekstre/takviye birlikte akut karaciğer hasarı riskini katlar.",
       "mechanism_tr": "DILIN prospektif verileri çoklu bileşenli bitkisel/takviye kombinasyonlarının (EGCG, piperinli kurkumin, monakolin K, yüksek doz A vit., kumarinli tarçın) akut hepatoselüler yetmezlik riskini belirgin artırdığını göstermektedir.",
       "primary_directive_tr": "Hepatotoksik takviye kombinasyonunu derhal sonlandırınız; sarılık, halsizlik veya koyu idrar varsa acil ALT, AST ve bilirubin isteyiniz.",
       "onset_washout_tr": "HDS-DILI genellikle 2–12 hafta içinde gelişir; tüm şüpheli takviyelerin kesilmesi gerekir.",
@@ -3969,7 +4187,7 @@
           "loinc_code": "1742-6",
           "ucum_unit": "U/L",
           "timing_tr": "Başlangıçta ve semptom/2–4 hafta içinde",
-          "threshold_tr": "ALT >3× ÜSN ise tüm takviyeleri kesin"
+          "threshold_tr": "ALT >3× ÜSN ise tüm takviyeleri kesiniz"
         },
         {
           "parameter_tr": "Total Bilirubin",
@@ -3996,25 +4214,25 @@
           "section": "Liver Int 2025",
           "url": "https://pubmed.ncbi.nlm.nih.gov/39136211/",
           "source_quote_verbatim": "Challenges in herbal-induced liver injury identification and prevention. (Liver Int, 2025 Mar)",
-          "note_tr": "Güncel HILI derlemesi (2025): Eşzamanlı çoklu konsantre bitkisel ekstrakt kullanımında kümülatif hepatotoksisite."
+          "note_tr": "Güncel HILI derlemesi (2025): Eşzamanlı çoklu konsantre bitkisel ekstre kullanımında kümülatif hepatotoksisite."
         },
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK547925",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
+          "effective_date": "2020-11-20",
+          "section": "NCBI Bookshelf LiverTox (Score A)",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK547925/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Green Tea (NBK547925)",
-          "note_tr": "NIH LiverTox: Yeşil çay EGCG ekstraktı yüksek olasılıklı hepatotoksin."
+          "note_tr": "NIH LiverTox (Skor A): Yeşil çay EGCG ekstresi yüksek olasılıklı hepatotoksin."
         },
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548561",
-          "effective_date": "2012-01-01",
-          "section": "NCBI Bookshelf LiverTox",
+          "effective_date": "2022-08-29",
+          "section": "NCBI Bookshelf LiverTox (Score A)",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548561/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Turmeric (NBK548561)",
-          "note_tr": "NIH LiverTox: Piperinli/yüksek biyoyararlanımlı zerdeçal takviyesi belgelenmiş DILI etkeni."
+          "note_tr": "NIH LiverTox (Skor A): Piperinli/yüksek biyoyararlanımlı zerdeçal takviyesi belgelenmiş DILI etkeni."
         }
       ]
     },
@@ -4054,19 +4272,19 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/228759/2016",
-          "effective_date": "2016-01-01",
+          "effective_date": "2020-04-02",
           "section": "Sec. 4.4 & 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/sennae-folium",
-          "source_quote_verbatim": "Sennae folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/228759/2016",
+          "source_quote_verbatim": "assessment report on Senna alexandrina Mill. (Cassia senna L.; Cassia angustifolia Vahl) 1, folium and fructus - Revision 1 Adopted Reference number (Ref: EMA/HMPC/228759/2016)",
           "note_tr": "EMA HMPC (Senna): Uzun süreli/aşırı kullanımda hipokalemi ve elektrolit dengesizliği."
         },
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/331117/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2012-08-24",
           "section": "Sec. 4.4 & 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/liquiritiae-radix",
-          "source_quote_verbatim": "Liquiritiae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/331117/2012",
+          "source_quote_verbatim": "Community herbal monograph on Glycyrrhiza glabra L. and/or Glycyrrhiza inflata Bat. and/or Glycyrrhiza uralensis Fisch, radix - First version Adopted Reference number (Ref: EMA/HMPC/331117/2012)",
           "note_tr": "EMA HMPC (Meyan Kökü): Psödohiperaldosteronizm yoluyla hipokalemi ve hipertansiyon."
         },
         {
@@ -4229,7 +4447,7 @@
         {
           "source_type": "NIH_LIVERTOX",
           "identifier": "LiverTox:NBK548165",
-          "effective_date": "2012-01-01",
+          "effective_date": "2020-11-04",
           "section": "NCBI Bookshelf LiverTox",
           "url": "https://www.ncbi.nlm.nih.gov/books/NBK548165/",
           "source_quote_verbatim": "LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — Vitamin A (NBK548165)",
@@ -4354,7 +4572,7 @@
       "liverpool_grade": "LOW_3",
       "summary_tr": "KANAMA İZLEMİ (C): 2 hemostaz-etkileyen takviye eşzamanlı kullanılıyor; cerrahi öncesi ≥7–14 gün ara verilmelidir.",
       "mechanism_tr": "İki farklı bitkisel/nütrasötik antiplatelet mekanizmanın birleşimi duyarlı bireylerde ve cerrahi girişimlerde kanama süresini uzatabilir.",
-      "primary_directive_tr": "Morarma, diş eti veya burun kanaması sorgulayınız; planlı cerrahi öncesi en az 7–14 gün önce takviyeleri durdurunuz.",
+      "primary_directive_tr": "Morarma, diş eti veya burun kanaması sorgulayınız; planlı cerrahiden en az 7–14 gün önce takviyeleri durdurunuz.",
       "onset_washout_tr": "Cerrahi öncesi 7–14 gün arınma önerilir.",
       "monitoring": [],
       "source_assertions": [
@@ -4434,8 +4652,8 @@
       "domain_label_tr": "Çift Nöbet Eşiği Düşürücü Bitki (Adaçayı + Ginkgo)",
       "action_tier": "D",
       "liverpool_grade": "LOW_3",
-      "summary_tr": "NÖBET EŞİĞİ RİSKİ (D): Adaçayı (tuyon) + Ginkgo Biloba (ginkgotoksin) birlikte GABA inhibisyonuyla nöbet eşiğini düşürür.",
-      "mechanism_tr": "Adaçayındaki tuyon GABA-A reseptörünü antagonize ederken ginkgo bileşenleri GABA sentezini (glutamat dekarboksilaz) baskılayabilir.",
+      "summary_tr": "NÖBET EŞİĞİ RİSKİ (D): Adaçayı (tujon) + Ginkgo Biloba (ginkgotoksin) birlikte GABA inhibisyonuyla nöbet eşiğini düşürür.",
+      "mechanism_tr": "Adaçayındaki tujon GABA-A reseptörünü antagonize ederken ginkgo bileşenleri GABA sentezini (glutamat dekarboksilaz) baskılayabilir.",
       "primary_directive_tr": "Adaçayı (özellikle yoğun çay/yağ) ve Ginkgo biloba kombinasyonundan kaçınınız; epilepsi öyküsü varsa ikisini de kesiniz.",
       "onset_washout_tr": "Yüksek doz maruziyette saatler–günler içinde nörolojik uyarılabilirlik artabilir.",
       "monitoring": [],
@@ -4443,19 +4661,19 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/277152/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2017-07-13",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salviae-officinalis-folium",
-          "source_quote_verbatim": "Salviae officinalis folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/277152/2015",
-          "note_tr": "EMA HMPC (Adaçayı): Tuyon GABA reseptörleri üzerinden nörolojik uyarılabilirliği etkileyebilir."
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Salvia officinalis L., folium - Revision 1 Adopted Reference number (Ref: EMA/HMPC/277152/2015)",
+          "note_tr": "EMA HMPC (Adaçayı): Tujon GABA reseptörleri üzerinden nörolojik uyarılabilirliği etkileyebilir."
         },
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/321097/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2015-04-08",
           "section": "Sec. 4.4",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/ginkgo-folium",
-          "source_quote_verbatim": "Ginkgo folium - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/321097/2012",
+          "source_quote_verbatim": "Final European Union herbal monograph on Ginkgo biloba L., folium Adopted Reference number (Ref: EMA/HMPC/321097/2012)",
           "note_tr": "EMA HMPC (Ginkgo): Epileptik hastalarda nöbet tetiklenme riski göz ardı edilemez."
         },
         {
@@ -4741,10 +4959,10 @@
       "group_b_ids": [
         "melatonin"
       ],
-      "domain_label_tr": "Kümülatif MSS Sedasyonu (Kedi Otu/Melisa + Melatonin)",
+      "domain_label_tr": "Kümülatif MSS Sedasyonu (Kediotu/Melisa + Melatonin)",
       "action_tier": "C",
       "liverpool_grade": "MODERATE_2",
-      "summary_tr": "SEDASYON YIĞILMASI (C): Kedi Otu/Melisa/Passiflora + Melatonin birlikte aşırı uyku, ertesi gün sersemlik ve araç kazası riski yaratır.",
+      "summary_tr": "SEDASYON YIĞILMASI (C): Kediotu/Melisa/Passiflora + Melatonin birlikte aşırı uyku, ertesi gün sersemlik ve araç kazası riski yaratır.",
       "mechanism_tr": "GABAerjik bitkisel sedasyon (valerenik asit) ile sirkadiyen melatoninerjik uyku indüksiyonu aditif psikomotor yavaşlama oluşturur.",
       "primary_directive_tr": "İki uyku takviyesini birleştirmek yerine tek bir ajan seçiniz; kullanım sonrası en az 8 saat araç/makine kullanmayınız.",
       "onset_washout_tr": "İlk gece ve ertesi sabah rezidüel somnolans görülebilir.",
@@ -4753,11 +4971,11 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/150848/2015",
-          "effective_date": "2015-01-01",
+          "effective_date": "2017-11-09",
           "section": "Sec. 4.5 & 4.7",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/valerianae-radix",
-          "source_quote_verbatim": "Valerianae radix - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/150848/2015",
-          "note_tr": "EMA HMPC (Kedi Otu): Diğer sedatiflerle aditif MSS depresyonu ve araç kullanma yeteneğinde azalma."
+          "source_quote_verbatim": "Revision 1 Final European Union herbal monograph on Valeriana officinalis L., radix Adopted Reference number (Ref: EMA/HMPC/150848/2015)",
+          "note_tr": "EMA HMPC (Kediotu): Diğer sedatiflerle aditif MSS depresyonu ve araç kullanma yeteneğinde azalma."
         },
         {
           "source_type": "PEER_REVIEWED_STUDY",
@@ -4795,12 +5013,12 @@
       "source_assertions": [
         {
           "source_type": "EMA_HMPC",
-          "identifier": "EMA/HMPC/101304/2008",
-          "effective_date": "2008-01-01",
-          "section": "Sec. 4.5",
+          "identifier": "EMA/HMPC/7695/2021",
+          "effective_date": "2023-02-22",
+          "section": "Sec. 4.5 (Rev. 1)",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hyperici-herba-0",
-          "source_quote_verbatim": "Hyperici herba - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/101304/2008",
-          "note_tr": "EMA HMPC: Sarı kantaron CYP3A4 ile metabolize olan statinlerin (simvastatin/lovastatin) plazma düzeyini düşürür."
+          "source_quote_verbatim": "European Union herbal monograph Documents Revision 1 Final European Union herbal monograph on Hypericum perforatum L., herba - Revision 1 Adopted Reference number (Ref: EMA/HMPC/7695/2021)",
+          "note_tr": "EMA HMPC Rev. 1: Sarı kantaron CYP3A4 ile metabolize olan statinlerin (simvastatin/lovastatin) plazma düzeyini düşürür."
         },
         {
           "source_type": "EFSA_OPINION",
@@ -4832,10 +5050,10 @@
         {
           "source_type": "EMA_HMPC",
           "identifier": "EMA/HMPC/199774/2012",
-          "effective_date": "2012-01-01",
+          "effective_date": "2013-07-23",
           "section": "Sec. 4.5",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/plantaginis-ovatae-seminis-tegumentum",
-          "source_quote_verbatim": "Plantaginis ovatae seminis tegumentum - herbal medicinal product | European Medicines Agency (EMA) — Official EMA HMPC Reference: EMA/HMPC/199774/2012",
+          "source_quote_verbatim": "Revision 1 Final Community herbal monograph on Plantago ovata Forssk., seminis tegumentum Adopted Reference number (Ref: EMA/HMPC/199774/2012)",
           "note_tr": "EMA HMPC: Plantago ovata eşzamanlı alınan mineral, vitamin (B12) ve ilaçların enteral emilimini geciktirebilir."
         }
       ]

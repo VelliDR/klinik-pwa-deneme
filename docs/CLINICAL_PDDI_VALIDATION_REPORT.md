@@ -7,7 +7,7 @@
 - Veri Üretim & ETL Boru Hattı: `hibrit-ilac-etl` (`master` @ `b0e764c`)
 
 > [!IMPORTANT]
-> **Akademik ve Klinik Yönetişim Beyanı:** Bu belgedeki tüm metrikler `npm run typecheck`, 16 otomatik test paketi (`npm test`), canlı NLM RxNav REST API doğrulaması ve yerel TİTCK KÜB çapraz taraması üzerinden deterministik olarak ölçülmüştür. Tüm küratörlü monograf kayıtları bağımsız klinik farmakolog/eczacı çift hakem imzası tamamlanana dek dürüstçe `review_status: "author_draft_unreviewed"` statüsünde tutulmaktadır.
+> **Akademik ve Klinik Yönetişim Beyanı:** Bu belgedeki tüm metrikler `npm run typecheck`, 17 otomatik test paketi (`npm test`), canlı NLM RxNav REST API doğrulaması ve yerel TİTCK KÜB çapraz taraması üzerinden deterministik olarak ölçülmüştür. Tüm küratörlü monograf kayıtları bağımsız klinik farmakolog/eczacı çift hakem imzası tamamlanana dek dürüstçe `review_status: "author_draft_unreviewed"` statüsünde tutulmaktadır.
 
 ---
 
@@ -17,7 +17,7 @@ Faz 0–4 mühendislik ve klinik farmakoloji dönüşümü; çevrimdışı çal�
 
 | Kalite / Klinik Güvenlik Göstergesi | Faz 0 Öncesi (Başlangıç) | Faz 0–4 Sonrası (Mevcut) | Doğrulama Mekanizması |
 | :--- | :---: | :---: | :--- |
-| **Otomatik Test Paketleri (`npm test`)** | 15 paket | **16 / 16 paket YEŞİL** | `npm test` + `tsc --noEmit` (`0` hata) |
+| **Otomatik Test Paketleri (`npm test`)** | 15 paket | **17 / 17 paket YEŞİL** | `npm test` + `tsc --noEmit` (`0` hata) |
 | **Yerel KÜB Shard (`1.198 ATC`) EBYS / TÜFAM Artefaktı** | 123 kayıt | **0 kayıt** (`-%100`) | `[CHK-F3]` Sert Kapı |
 | **Çekirdek Monograf (`clinical_monographs.json`) Muğlak İfade** | 11 ifade | **0 ifade** (`-%100`) | `[CHK-B1..B4]` Anti-Boilerplate Kapısı |
 | **W3C `v2.0.0` Çekirdek Tekil İlaç Monografı** | 0 / 136 | **26 / 136** (`30` KÜB alıntısı, `61` LOINC) | `[CHK-A2]` Yerel KÜB Birebir Doğrulama |
@@ -29,7 +29,7 @@ Faz 0–4 mühendislik ve klinik farmakoloji dönüşümü; çevrimdışı çal�
 | **LOINC Halüsinasyon / Anlamsal Hata (TOF, Lityum, Ön-İlaç)** | 3 kritik hata | **0 hata** (`5.049` LOINC + `269` `null`/cihaz) | 36-kodlu Regenstrief LOINC/UCUM Sözlüğü |
 | **Ortogonal Liverpool GRADE Kalibrasyonu (KÜB-only dürüstlüğü)** | KÜB-only şişkin | **2.575 KÜB-only = `VERY_LOW_4`** | `[CHK-C1..C2]` DRIVE / Liverpool GRADE |
 | **Kırık Çift-Sayım Bayrağı (`dedupedFlags`)** | 5 / 6 kırık | **0 / 6 kırık (`6/6` çalışır)** | `test_clinical_ddi_regression.ts` |
-| **Çevrimdışı Paket Kriptografik Bütünlüğü (`SHA-256`)** | Yok | **2 / 2 dosya doğrulamalı** | `[CHK-SHA-1]` Manifest SHA-256 Kilidi |
+| **Çevrimdışı Paket Kriptografik Bütünlüğü (`SHA-256`)** | Yok | **3 / 3 dosya doğrulamalı** | `[CHK-SHA-1]` Manifest SHA-256 Kilidi |
 | **Bellek İçi Sabotaj (Negatif Mutasyon) Yakalama** | Yok | **6 / 6 (`%100,0`) yakalandı** | `test_monograph_pddi_gate.ts` Katman 1D |
 
 ---

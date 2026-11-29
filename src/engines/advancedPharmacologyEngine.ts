@@ -67,6 +67,13 @@ export const DISCONTINUED_LOOKBACK_PRESETS: DiscontinuedWashoutPreset[] = [
     shortNoteTr: '14 gün de-indüksiyon & rebound toksisite'
   },
   {
+    canonicalKey: 'st_johns_wort',
+    displayNameTr: 'Sarı Kantaron (Hypericum perforatum — t½ ~46 saat)',
+    washoutDays: 14,
+    mechanismClass: 'ENZYME_INDUCER',
+    shortNoteTr: '14 gün CYP3A4/P-gp de-indüksiyon & rebound toksisite'
+  },
+  {
     canonicalKey: 'clarithromycin',
     displayNameTr: 'Klaritromisin (MBI CYP3A4 İnhibitörü)',
     washoutDays: 7,
