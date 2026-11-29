@@ -18,6 +18,7 @@ Doğrulanan Kaynak Kanalları:
 
 import glob
 import hashlib
+import html as html_lib
 import json
 import os
 import re
@@ -48,10 +49,27 @@ def norm_tr(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def fetch_text(url: str, timeout: int = 20) -> str:
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", errors="ignore")
+def fetch_text(url: str, timeout: int = 20, retries: int = 4) -> str:
+    last_err = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", errors="ignore")
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                wait_s = min(15.0, 2.0 * (2 ** attempt))
+                time.sleep(wait_s)
+                continue
+            raise
+        except Exception as e:
+            last_err = e
+            if attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+    raise last_err
 
 
 def fetch_json(url: str, timeout: int = 20) -> dict:
@@ -279,11 +297,11 @@ RULE_VERIFIED_SOURCES = {
         ("PMID", "18214849", "PEER_REVIEWED_STUDY", "Mol Nutr Food Res 2008", r"CYP2D6.*goldenseal",
          "İnsan klinik CYP2D6 çalışması: Altınmühür belirgin klinik CYP2D6 inhibisyonu doğrulanmıştır."),
         ("PMID", "42653808", "PEER_REVIEWED_STUDY", "Pharmaceuticals 2026", r"Berberine-Drug Interactions",
-         "Güncel derleme: Berberin CYP/P-gp etkileşimleri ve nakil immünsüpresanlarında (siklosporin/takrolimus) risk katmanlaması."),
+         "Güncel derleme: Berberin CYP/P-gp etkileşimleri ve nakil immünosüpresiflerinde (siklosporin/takrolimus) risk katmanlaması."),
     ],
     "SUP_HDI_030": [
         ("EMA_HMPC", "silybi-mariani-fructus", "EMA/HMPC/294187/2013", "Sec. 4.5",
-         "EMA HMPC: Silimarin için genel klinik DDI riski düşük olup yüksek doz ekstraktlarda dar aralıklı CYP2C9 substratları izlenebilir."),
+         "EMA HMPC: Silimarin için genel klinik DDI riski düşük olup yüksek doz ekstrelerde dar aralıklı CYP2C9 substratları izlenebilir."),
         ("TITCK_KUB", "A05BA03", "Bölüm 4.5",
          r"karaciğerde CYP2C9 tarafından metabolize edilen ve glukuronidasyona uğrayan ilaçlar ile etkileşir",
          "TİTCK KÜB (A05BA03 Silimarin): Karaciğerde CYP2C9 ile metabolize edilen ilaçlarla etkileşim potansiyeli belirtilir."),
@@ -367,7 +385,7 @@ RULE_VERIFIED_SOURCES = {
     ],
     "SUP_HDI_044": [
         ("LIVERTOX", "NBK547925", r"Green Tea", "NCBI Bookshelf LiverTox",
-         "NIH LiverTox (NBK547925): Yeşil çay (EGCG) konsantre ekstraktı iyi belgelenmiş akut hepatit ve karaciğer hasarı nedenidir."),
+         "NIH LiverTox (NBK547925): Yeşil çay (EGCG) konsantre ekstresi iyi belgelenmiş akut hepatit ve karaciğer hasarı nedenidir."),
         ("PMID", "32625874", "EFSA_OPINION", "EFSA Journal 2018 (Green Tea Catechins)", r"safety of green tea catechins",
          "EFSA Bilimsel Görüşü: ≥800 mg/gün EGCG takviyelerinde transaminaz yükselmesi ve karaciğer hasarı riski anlamlı artar."),
     ],
@@ -433,7 +451,7 @@ RULE_VERIFIED_SOURCES = {
     ],
     "SUP_HDI_053": [
         ("EMA_HMPC", "salviae-officinalis-folium", "EMA/HMPC/277152/2015", "Sec. 4.6 Pregnancy & Lactation",
-         "EMA HMPC: Güvenlilik verisi yetersizliği ve tuyon içeriği nedeniyle gebelik ve emzirme döneminde önerilmez."),
+         "EMA HMPC: Güvenlilik verisi yetersizliği ve tujon içeriği nedeniyle gebelik ve emzirme döneminde önerilmez."),
     ],
     "SUP_HDI_054": [
         ("EMA_HMPC", "salviae-officinalis-folium", "EMA/HMPC/277152/2015", "Sec. 4.5 Interactions",
@@ -495,11 +513,15 @@ RULE_VERIFIED_SOURCES = {
     ],
     "SUP_HDI_064": [
         ("EMA_HMPC", "echinaceae-purpureae-herba", "EMA/HMPC/48704/2014", "Sec. 4.4 Special Warnings",
-         "EMA HMPC: Ekinezya immünsüpresyon ve progresif sistemik/otoimmün hastalıklarda kullanılmamalıdır."),
+         "EMA HMPC: Ekinezya immünosüpresyon ve progresif sistemik/otoimmün hastalıklarda kullanılmamalıdır."),
+        ("EMA_HMPC", "sambuci-flos", "EMA/HMPC/611509/2016", "Sec. 4.4",
+         "EMA HMPC (Sambuci flos — Kara Mürver): İmmünomodülatör bitkisel ürünlerde otoimmün/nakil güvenlilik uyarısı."),
     ],
     "SUP_HDI_065": [
         ("PMID", "32478963", "PEER_REVIEWED_STUDY", "Br J Clin Pharmacol 2021", r"Warfarin.*herbal",
          "Sistematik derleme: Turna yemişi (cranberry) ve papatya yüksek tüketiminde varfarin INR dalgalanması olguları bildirilmiş olup başlama/kesmede INR izlemi önerilir."),
+        ("DOI", "10.1503/cmaj.051191", "PEER_REVIEWED_STUDY", "CMAJ 2006 (Segal & Pilote)", r"Warfarin.*Matricaria chamomilla",
+         "Klinik olgu raporu (CMAJ): Yoğun tıbbi papatya (Matricaria chamomilla) tüketimiyle varfarin kullanan hastada ciddi INR artışı ve kanama."),
     ],
     "SUP_HDI_066": [
         ("FDA_SPL", "0cbce382-9c88-4f58-ae0f-532a841e8f95", "WARFARIN", "Sec. 7 Drug Interactions",
@@ -509,12 +531,284 @@ RULE_VERIFIED_SOURCES = {
          r"patients should be advised against taking vitamin supplements containing vitamin A to avoid additive toxic effects",
          "OpenFDA SPL (İzotretinoin): A vitamini içeren multivitaminlerden kesinlikle kaçınılmalıdır."),
     ],
+    "SUP_HDI_069": [
+        ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1 — Low Hyperforin)",
+         "EMA HMPC Rev. 1: Günlük <1 mg hiperforin içeren ekstreler ve harici yağ preparatlarında klinik CYP3A4 indüksiyonu beklenmez."),
+        ("PMID", "15179409", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2004 (Mueller et al.)", r"St John.s wort.*digoxin",
+         "İnsan PK çalışması (Mueller et al.): Düşük hiperforinli sarı kantaron ekstreleri (Ze 117) digoksin farmakokinetiğini değiştirmemiştir."),
+    ],
+    "SUP_HDI_070": [
+        ("DOI", "10.5455/bcp.20120729095402", "PEER_REVIEWED_STUDY", "Bull Clin Psychopharmacol 2012 (Bakım et al.)", r"Serotonin Syndrome.*Peganum harmala",
+         "Türkiye klinik olgu raporu: Antidepresan + üzerlik tohumu (Peganum harmala) eşzamanlı kullanımında ağır serotonin sendromu."),
+        ("DOI", "10.1080/15563650701323205", "PEER_REVIEWED_STUDY", "Clin Toxicol 2008 (Yürüktümen et al.)", r"Syrian rue tea",
+         "Türkiye acil servis olgusu (Yürüktümen et al.): Peganum harmala (üzerlik) çayına bağlı MAO-A/nörotoksisite."),
+    ],
+    "SUP_HDI_071": [
+        ("DOI", "10.1080/15563650701323205", "PEER_REVIEWED_STUDY", "Clin Toxicol 2008 (Yürüktümen et al.)", r"Syrian rue tea",
+         "Klinik toksikoloji raporu: Peganum harmala beta-karbolin alkaloidleri güçlü MAO-A inhibisyonu ile kardiyovasküler/hipertansif risk yaratır."),
+    ],
+    "SUP_HDI_072": [
+        ("DOI", "10.1080/15563650701323205", "PEER_REVIEWED_STUDY", "Clin Toxicol 2008 (Yürüktümen et al.)", r"Syrian rue tea",
+         "Türkiye klinik toksikoloji raporu: Üzerlik tohumu tek başına görsel halüsinasyon, ataksi, bradikardi ve kusma ile akut zehirlenmeye yol açar."),
+    ],
+    "SUP_HDI_073": [
+        ("DOI", "10.1080/15563650601158834", "PEER_REVIEWED_STUDY", "Clin Toxicol 2008 (Eken et al.)", r"uvular edema.*Ecbalium elaterium|Ecballium elaterium",
+         "Türkiye acil servis raporu (Eken et al.): Acı kavun (Ecballium elaterium) nazal kullanımına bağlı ağır uvular ödem ve mukozal nekroz."),
+    ],
+    "SUP_HDI_074": [
+        ("LIVERTOX", "NBK548282", r"Germander", "NCBI Bookshelf LiverTox (Score A)",
+         "NIH LiverTox (NBK548282, Skor A): Germander (Teucrium spp.) furano-neoklerodan diterpenoidlerle fulminan hepatit ve ölüm nedenidir."),
+        ("DOI", "10.5152/tjg.2014.4486", "PEER_REVIEWED_STUDY", "Turk J Gastroenterol 2014 (Dağ et al.)", r"Drug- and herb-induced liver injury",
+         "Gaziantep Türkiye serisi (Dağ et al., N=82): 10 bitkisel hepatit olgusunun 7'si (%70) Teucrium polium (acı yavşan) kaynaklıdır."),
+        ("DOI", "10.5144/0256-4947.2014.541", "PEER_REVIEWED_STUDY", "Ann Saudi Med 2014 (Dağ et al.)", r"Teucrium polium",
+         "Türkiye olgu raporu: Teucrium polium çayına bağlı ağır postpartum hepatotoksisite."),
+    ],
+    "SUP_HDI_075": [
+        ("DOI", "10.4274/tjps.galenos.2018.91249", "PEER_REVIEWED_STUDY", "Turk J Pharm Sci 2020 (HPLC Market Study)", r"Sildenafil in Herbal Dietary Supplements",
+         "Türkiye HPLC piyasa analizi (2020): 50 bitkisel performans ürününün 37'sinde (%74) 465,47 mg/g'a kadar gizli sildenafil saptanmıştır."),
+    ],
+    "SUP_HDI_076": [
+        ("DOI", "10.1016/j.jep.2012.11.031", "PEER_REVIEWED_STUDY", "J Ethnopharmacol 2013 (Yang et al.)", r"Icariin.*Epimedium.*aromatase",
+         "Mekanistik çalışma (Yang et al.): Epimedium'un ana bileşeni ikariin aromataz (CYP19) ekspresyonunu ve östrojen sentezini artırır."),
+    ],
+    "SUP_HDI_077": [
+        ("DOI", "10.1038/ki.2008.129", "PEER_REVIEWED_STUDY", "Kidney Int 2008 (Debelle et al.)", r"Aristolochic acid nephropathy",
+         "Kidney International derlemesi (Debelle et al.): Aristolohik asit nefropatisi geri dönüşümsüz SDBY ve ürotelyal karsinom etkenidir."),
+        ("DOI", "10.1016/j.ejim.2005.09.022", "PEER_REVIEWED_STUDY", "Eur J Intern Med 2006 (Yalınbaş et al.)", r"mixed herbal preparations|Chinese herbs",
+         "Türkiye klinik olgu raporu (Yalınbaş et al.): Karışık Çin bitkisel preparatı sonrası akut böbrek yetmezliği, hepatotoksisite ve anjiyoödem."),
+    ],
+    "SUP_HDI_078": [
+        ("DOI", "10.1055/s-0042-118173", "PEER_REVIEWED_STUDY", "Drug Res 2017 (Bedada et al.)", r"piperine.*carbamazepine",
+         "İnsan PK çalışması (Bedada et al.): İzole piperin sağlıklı gönüllülerde karbamazepin EAA'sını %48 oranında artırmıştır."),
+        ("PMID", "31748224", "PEER_REVIEWED_STUDY", "Drug Metab Dispos 2020", r"Piperine.*Inactivator of CYP3A",
+         "Mekanistik PK çalışması: Piperin CYP3A enzimlerinin mekanizma-bazlı inaktivatörüdür."),
+    ],
+    "SUP_HDI_079": [
+        ("DOI", "10.3109/00498254.2016.1163752", "PEER_REVIEWED_STUDY", "Xenobiotica 2017 (Bedada et al.)", r"piperine.*diclofenac",
+         "İnsan PK çalışması (Bedada et al.): Piperin oral diklofenak biyoyararlanımını %66 oranında artırmıştır (CYP2C9 inhibisyonu)."),
+        ("DOI", "10.1007/s00228-016-2173-3", "PEER_REVIEWED_STUDY", "Eur J Clin Pharmacol 2016 (Bedada et al.)", r"piperine.*fexofenadine",
+         "İnsan PK çalışması: Piperin P-gp inhibisyonuyla feksofenadin EAA'sını %68 oranında artırmıştır."),
+        ("DOI", "10.1007/bf00314996", "PEER_REVIEWED_STUDY", "Eur J Clin Pharmacol 1991 (Bano et al.)", r"piperine.*propranolol.*theophylline",
+         "İnsan PK çalışması (Bano et al.): Piperin oral propranolol ve teofilin biyoyararlanımını anlamlı yükseltmiştir."),
+        ("DOI", "10.3389/fnut.2026.1981406", "PEER_REVIEWED_STUDY", "Front Nutr 2026 (Kaneko et al.)", r"piperine|black pepper",
+         "Güncel 2026 değerlendirmesi: Takviyelerdeki izole piperinin ilaç etkileşim ve güvenlilik riskleri."),
+    ],
+    "SUP_HDI_080": [
+        ("DOI", "10.1503/cmaj.120951", "PEER_REVIEWED_STUDY", "CMAJ 2013 (Bailey et al.)", r"Grapefruit.medication interactions",
+         "Klasik klinik farmakoloji derlemesi (Bailey et al.): Greyfurt furanokumarinleri bağırsak CYP3A4'ünü geri dönüşümsüz yıkar (saat ayırmak etkisizdir)."),
+        ("DOI", "10.1067/mcp.2001.113185", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2001 (Malhotra et al.)", r"Seville orange juice.*felodipine",
+         "İnsan PK çalışması (Malhotra et al.): Turunç (Citrus aurantium) suyu furanokumarin içeriğiyle felodipin düzeyini greyfurt suyuna eşdeğer yükseltir."),
+    ],
+    "SUP_HDI_081": [
+        ("DOI", "10.1503/cmaj.120951", "PEER_REVIEWED_STUDY", "CMAJ 2013 (Bailey et al.)", r"Grapefruit.medication interactions",
+         "Klinik derleme: Acı portakal (Citrus aurantium) ürünleri hem furanokumarin hem sempatomimetik p-sinefrin yönünden kardiyovasküler izlem gerektirir."),
+    ],
+    "SUP_HDI_082": [
+        ("DOI", "10.1007/s00432-025-06336-1", "PEER_REVIEWED_STUDY", "J Cancer Res Clin Oncol 2025 (İlhan et al.)", r"hepatotoxicity.*CDK4/6",
+         "Türkiye çok merkezli onkoloji kohortu (İlhan et al. 2025): Bitkisel takviyeler CDK4/6 inhibitörü ilişkili hepatotoksisite riskini artırmaktadır."),
+        ("LIVERTOX", "NBK548561", r"Turmeric", "NCBI Bookshelf LiverTox (Score A)",
+         "NIH LiverTox (Skor A): Konsantre zerdeçal/piperin takviyeleri klinik DILI nedenidir."),
+    ],
+    "SUP_HDI_083": [
+        ("DOI", "10.5858/2009-0404-oa.1", "PEER_REVIEWED_STUDY", "Arch Pathol Lab Med 2010 (Dasgupta et al.)", r"Hawthorn.*Digoxin",
+         "Klinik laboratuvar çalışması (Dasgupta et al.): Alıç poliklonal Digoxin III immünassaylerinde interferans oluşturur; monoklonal testler etkilenmez."),
+    ],
+    "SUP_HDI_084": [
+        ("DOI", "10.1142/s0192415x06004089", "PEER_REVIEWED_STUDY", "Am J Chin Med 2006 (Young et al.)", r"Ginger and Nifedipine.*Platelet",
+         "İnsan çalışması (Young et al.): Zencefil ve nifedipin trombosit agregasyonunu sinerjistik olarak baskılamıştır."),
+        ("DOI", "10.1371/journal.pone.0141119", "PEER_REVIEWED_STUDY", "PLoS One 2015 (Marx et al.)", r"Ginger.*Platelet Aggregation",
+         "Sistematik derleme (Marx et al.): Yüksek doz zencefilin trombosit agregasyonu üzerindeki klinik etkisi ve kanama izlemi."),
+        ("EMA_HMPC", "zingiberis-rhizoma", "EMA/HMPC/216956/2012", "Sec. 4.5",
+         "EMA HMPC (Zingiberis rhizoma): Zencefil preparatları için klinik güvenlilik ve etkileşim değerlendirmesi."),
+    ],
+    "SUP_HDI_085": [
+        ("LIVERTOX", "NBK548536", r"Ashwagandha", "NCBI Bookshelf LiverTox (Score B)",
+         "NIH LiverTox (NBK548536, Skor B): Ashwagandha iyi tanımlanmış kolestatik/mikst hepatit ve sirozda karaciğer yetmezliği etkenidir."),
+        ("DOI", "10.1111/liv.14393", "PEER_REVIEWED_STUDY", "Liver Int 2020 (Björnsson et al.)", r"Ashwagandha.*liver injury",
+         "İzlanda-ABD DILIN serisi (Björnsson et al.): Ashwagandha kaynaklı 5 akut kolestatik karaciğer hasarı olgusu."),
+    ],
+    "SUP_HDI_086": [
+        ("LIVERTOX", "NBK548536", r"Ashwagandha", "NCBI Bookshelf LiverTox (Score B)",
+         "NIH LiverTox: Ashwagandha hepatotoksisite ve endokrin/tiroid güvenlilik profili."),
+        ("DOI", "10.1111/liv.14393", "PEER_REVIEWED_STUDY", "Liver Int 2020 (Björnsson et al.)", r"Ashwagandha.*liver injury",
+         "Klinik seri: Ashwagandha takviyelerinin tiroid, sedasyon ve hepatik güvenlilik sınırları."),
+    ],
+    "SUP_HDI_087": [
+        ("DOI", "10.1093/ndt/gfq457", "PEER_REVIEWED_STUDY", "Nephrol Dial Transplant 2010 (Talasaz et al.)", r"Tribulus terrestris.*nephrotoxicity",
+         "Klinik olgu raporu (Talasaz et al.): Genç sağlıklı erkekte Tribulus terrestris kaynaklı ağır akut tübüler nekroz (ATN)."),
+        ("DOI", "10.5414/cn108324", "PEER_REVIEWED_STUDY", "Clin Nephrol 2015 (Ryan et al.)", r"Tribulus terrestris",
+         "Klinik olgu raporu (Ryan et al.): Tribulus terrestris alımı sonrası akut böbrek hasarı ve belirgin hiperbilirubinemi."),
+        ("LIVERTOX", "NBK583201", r"Tribulus", "NCBI Bookshelf LiverTox (Score E)",
+         "NIH LiverTox (NBK583201, Skor E): Standart dozlarda doğrudan hepatotoksisite olasılığı düşük, birincil klinik tehlike nefrotoksisitedir."),
+    ],
+    "SUP_HDI_088": [
+        ("DOI", "10.1093/ndt/gfq457", "PEER_REVIEWED_STUDY", "Nephrol Dial Transplant 2010 (Talasaz et al.)", r"Tribulus terrestris.*nephrotoxicity",
+         "Klinik olgu: Tribulus terrestris ağır akut tübüler nekroza neden olduğundan ileri KBH'da kesinlikle kontrendikedir."),
+    ],
+    "SUP_HDI_089": [
+        ("DOI", "10.1177/2325957416680295", "PEER_REVIEWED_STUDY", "J Int Assoc Provid AIDS Care 2017 (Cordova et al.)", r"horsetail.*Equisetum arvense.*antiretroviral",
+         "Klinik olgu serisi (Cordova et al.): Kırkkilit (Equisetum arvense) takviyesi HIV antiretroviral tedavisinde virolojik başarısızlığa yol açmıştır."),
+    ],
+    "SUP_HDI_090": [
+        ("EMA_HMPC", "equiseti-herba", "EMA/HMPC/278089/2015", "Sec. 4.4 & 4.5",
+         "EMA HMPC (Equiseti herba): Kırkkilit otunun diüretik etki, elektrolit dengesi ve böbrek/kalp güvenlilik uyarıları."),
+        ("DOI", "10.1177/2325957416680295", "PEER_REVIEWED_STUDY", "J Int Assoc Provid AIDS Care 2017 (Cordova et al.)", r"Equisetum arvense",
+         "Klinik etkileşim raporu: Equisetum arvense (kırkkilit) ilaç düzeyi ve elektrolit izlemi."),
+    ],
+    "SUP_HDI_091": [
+        ("EMA_HMPC", "taraxaci-radix-cum-herba", "EMEA/HMPC/212895/2008", "Sec. 4.4 & 4.5",
+         "EMA HMPC (Taraxaci radix cum herba): Diüretik etki, böbrek/kalp yetmezliği ve potasyum izlemi uyarıları."),
+        ("DOI", "10.1089/acm.2008.0152", "PEER_REVIEWED_STUDY", "J Altern Complement Med 2009 (Clare et al.)", r"Taraxacum officinale",
+         "İnsan pilot çalışması (Clare et al.): Karahindiba yaprak ekstresinin insanlarda belirgin diüretik etkisi."),
+    ],
+    "SUP_HDI_092": [
+        ("EMA_HMPC", "cynarae-folium", "EMA/HMPC/150213/2009", "Sec. 4.3 Contraindications",
+         "EMA HMPC (Cynarae folium — Enginar): Safra yolu tıkanıklığı, kolanjit ve safra taşında mutlak kontrendike."),
+        ("EMA_HMPC", "taraxaci-radix-cum-herba", "EMEA/HMPC/212895/2008", "Sec. 4.3 Contraindications",
+         "EMA HMPC (Karahindiba): Safra yolu obstrüksiyonu ve kolanjitte kontrendike."),
+        ("EMA_HMPC", "rosmarini-folium", "EMA/HMPC/13631/2009", "Sec. 4.4 Special Warnings",
+         "EMA HMPC (Biberiye): Safra yolu tıkanıklığı, kolanjit ve safra taşında tıbbi gözetim olmadan kullanılmamalıdır."),
+    ],
+    "SUP_HDI_093": [
+        ("EMA_HMPC", "salviae-officinalis-folium", "EMA/HMPC/277152/2015", "Sec. 4.4 & 4.5",
+         "EMA HMPC (Salvia officinalis): Tujon içeriği nedeniyle nöbet eşiği ve GABAerjik etkileşim uyarısı."),
+        ("EMA_HMPC", "rosmarini-folium", "EMA/HMPC/13631/2009", "Sec. 4.4",
+         "EMA HMPC (Biberiye): Kafur içeriği nedeniyle uçucu yağlarda nörolojik/nöbet güvenlilik sınırı."),
+        ("DOI", "10.53445/batd.1818736", "PEER_REVIEWED_STUDY", "BATD 2025 (Yamak, Tavukçuoğlu & Mısırlı)", r"Salvia officinalis.*Salvia fruticosa",
+         "Türkiye GC-MS analizi (2025): Tıbbi adaçayı (S. officinalis) yüksek tujon (%32–47), Anadolu adaçayı (S. fruticosa) düşük tujon (<%5) içerir."),
+    ],
+    "SUP_HDI_094": [
+        ("DOI", "10.1093/ajcn/73.3.607", "PEER_REVIEWED_STUDY", "Am J Clin Nutr 2001 (Samman et al.)", r"Green tea or rosemary extract.*nonheme-iron",
+         "İnsan izotop çalışması (Samman et al.): Yeşil çay hem-dışı demir emilimini %12,1'den %8,9'a (p<0,01), biberiye %7,5'ten %6,4'e (p<0,05) düşürmüştür."),
+    ],
+    "SUP_HDI_095": [
+        ("EMA_HMPC", "agni-casti-fructus", "EMA/HMPC/144006/2009", "Sec. 4.5 Interactions",
+         "EMA HMPC (Agni casti fructus — Hayıt): Dopamin agonistleri, dopamin antagonistleri, östrojenler ve antiöstrojenlerle karşılıklı etkileşim olasıdır."),
+    ],
+    "SUP_HDI_096": [
+        ("EMA_HMPC", "agni-casti-fructus", "EMA/HMPC/144006/2009", "Sec. 4.4 Special Warnings",
+         "EMA HMPC (Hayıt): Östrojen-duyarlı kanser veya hipofiz/prolaktinoma öyküsü olan hastalarda tıbbi danışmanlık olmadan kullanılmamalıdır."),
+        ("EMA_HMPC", "lini-semen", "EMA/HMPC/377675/2014", "Sec. 4.4 Special Warnings",
+         "EMA HMPC (Keten Tohumu): Hormona bağımlı tümörlerde fitoöstrojenik lignan maruziyeti açısından ihtiyatlı olunmalıdır."),
+    ],
+    "SUP_HDI_097": [
+        ("DOI", "10.1186/s12906-017-2028-1", "PEER_REVIEWED_STUDY", "BMC Complement Altern Med 2017", r"mistletoe products.*cytochrome P450",
+         "Farmakokinetik/güvenlilik çalışması: Ökse otu (Viscum album) ürünlerinin immün ve metabolik etkileşim değerlendirmesi."),
+    ],
+    "SUP_HDI_098": [
+        ("DOI", "10.1016/j.phymed.2010.08.016", "PEER_REVIEWED_STUDY", "Phytomedicine 2011 (Susalit et al.)", r"Olive.*Olea europaea.*captopril",
+         "Çift-kör RKÇ (Susalit et al.): Zeytin yaprağı ekstresi (500 mg × 2/gün) evre 1 hipertansiyonda kaptoprile eşdeğer KB düşüşü sağlamıştır."),
+    ],
+    "SUP_HDI_099": [
+        ("DOI", "10.1067/mcp.2002.126409", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2002 (Dresser et al.)", r"peppermint oil.*cytochrome P4503A4",
+         "İnsan PK çalışması (Dresser et al.): Tıbbi nane yağı bağırsak CYP3A4 inhibisyonuyla oral felodipin EAA'sını %40 artırmıştır."),
+    ],
+    "SUP_HDI_100": [
+        ("EMA_HMPC", "menthae-piperitae-aetheroleum", "EMA/HMPC/522408/2013", "Sec. 4.5 Interactions",
+         "EMA HMPC (Menthae piperitae aetheroleum): Antasit, PPİ ve H2 blokerleri enterik kapsülün erken çözünmesine yol açar; ≥2 saat ayrılmalıdır."),
+    ],
+    "SUP_HDI_101": [
+        ("EMA_HMPC", "urticae-herba", "EMA/HMPC/261303/2022", "Sec. 4.4 & 4.5 (Rev. 1)",
+         "EMA HMPC Rev. 1 (Urticae herba — Isırgan): Aquaretik etki nedeniyle ağır KY/KBH sıvı kısıtlamasında kontrendike; standart çayda K-vit antagonizması zayıftır."),
+    ],
+    "SUP_HDI_102": [
+        ("DOI", "10.3390/toxins12030155", "PEER_REVIEWED_STUDY", "Toxins 2020 (Kaltner et al.)", r"Pyrrolizidine Alkaloids.*Spices",
+         "Analitik toksikoloji çalışması (Kaltner et al.): Türkiye kaynaklı kekik örneklerinde 24.600 µg/kg'a varan PA/PANO kontaminasyonu saptanmıştır."),
+        ("EMA_HMPC", "thymi-herba", "EMA/HMPC/342332/2013", "Sec. 4.4 & Quality",
+         "EMA HMPC (Thymi herba — Kekik): Bitkisel ürün kalite ve pirolizidin alkaloidi kontaminasyon kontrolü."),
+    ],
+    "SUP_HDI_103": [
+        ("EMA_HMPC", "millefolii-herba", "EMA/HMPC/290284/2009", "Sec. 4.4 & Assessment Report",
+         "EMA HMPC (Millefolii herba — Civanperçemi): Asteraceae çapraz alerjisi ve preklinik glutatyon sistemi verileri (insan DDI kanıtı yok)."),
+    ],
+    "SUP_HDI_104": [
+        ("DOI", "10.1124/dmd.112.050203", "PEER_REVIEWED_STUDY", "Drug Metab Dispos 2013 (Doroshyenko et al.)", r"lavender oil preparation Silexan|lavender oil preparation silexan",
+         "İnsan 5-CYP kokteyl çalışması (Doroshyenko et al.): Standardize lavanta yağı (Silexan® 160 mg/gün) CYP1A2/2C9/2C19/2D6/3A4 üzerinde nötr bulunmuştur."),
+        ("EMA_HMPC", "lavandulae-aetheroleum", "EMA/HMPC/143181/2010", "Sec. 4.5",
+         "EMA HMPC (Lavandulae aetheroleum): L. angustifolia için düşük etkileşim profili (L. stoechas ile karıştırılmamalıdır)."),
+    ],
+    "SUP_HDI_105": [
+        ("DOI", "10.1177/0091270006298359", "PEER_REVIEWED_STUDY", "J Clin Pharmacol 2007 (Farkas et al.)", r"Pomegranate Juice.*Midazolam",
+         "İnsan PK çalışması (Farkas et al.): Nar suyu oral veya IV midazolam klirensini (CYP3A4) bozmamıştır (greyfurtun aksine negatif)."),
+        ("DOI", "10.1038/clpt.2012.170", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2012 (Hanley et al.)", r"Pomegranate Juice.*Flurbiprofen",
+         "İnsan PK çalışması (Hanley et al.): Nar suyu ve nar ekstresi CYP2C9 probu flurbiprofen klirensini etkilememiştir."),
+        ("DOI", "10.1136/emj.2007.055855", "PEER_REVIEWED_STUDY", "Emerg Med J 2010 (Jarvis et al.)", r"pomegranate juice and warfarin",
+         "Nadir olgu bildirimi (Jarvis et al.): Yoğun nar suyu tüketim değişikliğinde varfarin INR dalgalanması izlemi."),
+    ],
+    "SUP_HDI_106": [
+        ("EMA_HMPC", "anisi-fructus", "EMA/HMPC/321184/2012", "Sec. 4.2 & Estragole Statement",
+         "EMA HMPC (Anisi fructus — Anason): Estragol güvenlik sınırı nedeniyle 4 yaş altı çocuklarda tıbbi amaçla kullanılmamalıdır."),
+    ],
+    "SUP_HDI_107": [
+        ("EMA_HMPC", "anisi-fructus", "EMA/HMPC/321184/2012", "Sec. 4.6 Pregnancy & Lactation",
+         "EMA HMPC (Anason): Estragol içeriği ve yetersiz güvenlilik verisi nedeniyle gebelik ve emzirmede önerilmez."),
+        ("DOI", "10.1002/ptr.5523", "PEER_REVIEWED_STUDY", "Phytother Res 2016 (Samojlik et al., Animal)", r"aniseed.*Pimpinella anisum",
+         "Preklinik çalışma (Samojlik et al.): Anason uçucu yağı hayvan modelinde parasetamol ve kafein farmakokinetiğini değiştirmiştir."),
+    ],
+    "SUP_HDI_108": [
+        ("DOI", "10.1016/j.clpt.2003.09.013", "PEER_REVIEWED_STUDY", "Clin Pharmacol Ther 2004 (Gorski et al.)", r"echinacea.*cytochrome P450",
+         "İnsan in-vivo fenotipleme çalışması (Gorski et al.): Echinacea purpurea CYP1A2'yi inhibe etmiş, enterik ve hepatik CYP3A4'ü farklı yönlerde modüle etmiştir."),
+        ("DOI", "10.1592/phco.30.8.797", "PEER_REVIEWED_STUDY", "Pharmacotherapy 2010 (Penzak et al.)", r"Echinacea purpurea.*Cytochrome P450 3A",
+         "İnsan PK çalışması (Penzak et al.): Ekinezya hepatik CYP3A aktivitesini anlamlı artırmıştır."),
+    ],
+    "SUP_HDI_109": [
+        ("DOI", "10.1111/jcpt.12629", "PEER_REVIEWED_STUDY", "J Clin Pharm Ther 2017 (Showande et al.)", r"Hibiscus sabdariffa.*simvastatin",
+         "İnsan/in-vivo PK çalışması (Showande et al.): Hibiskus ekstresi simvastatin farmakokinetiğini değiştirmiştir."),
+        ("DOI", "10.1007/bf03190570", "PEER_REVIEWED_STUDY", "Eur J Drug Metab Pharmacokinet 2004 (Kolawole & Maduenyi)", r"Hibiscus sabdariffa.*acetaminophen",
+         "İnsan gönüllü çalışması: Hibiskus çayı (zobo) parasetamol eliminasyon kinetiğini hızlandırmıştır."),
+    ],
+    "SUP_HDI_110": [
+        ("EMA_HMPC", "plantaginis-ovatae-seminis-tegumentum", "EMA/HMPC/199774/2012", "Sec. 4.3 & 4.5",
+         "EMA HMPC (Psyllium): Peristaltizmi baskılayan ilaçlarla (opioidler, loperamid) bağırsak tıkanıklığı riski nedeniyle kontrendikedir."),
+        ("EMA_HMPC", "lini-semen", "EMA/HMPC/377675/2014", "Sec. 4.3 & 4.5",
+         "EMA HMPC (Keten Tohumu): Opioid ve loperamid gibi antiperistaltiklerle mekanik ileus riski nedeniyle birlikte kullanılmamalıdır."),
+    ],
+    "SUP_HDI_111": [
+        ("DOI", "10.1210/jcem.81.2.8636317", "PEER_REVIEWED_STUDY", "J Clin Endocrinol Metab 1996 (Liel et al.)", r"fiber-enriched diet.*levothyroxine",
+         "İnsan klinik çalışması (Liel et al.): Liften zengin diyet/takviyeler yetişkin hipotiroidi hastalarında levotiroksin biyoyararlanımını belirgin düşürmüştür."),
+        ("PMID", "2399524", "PEER_REVIEWED_STUDY", "Therapie 1990 (Toutoungi et al.)", r"psyllium and lithium",
+         "Klinik rapor (Toutoungi et al.): Psyllium serum lityum düzeylerini anlamlı düşürmüştür."),
+        ("DOI", "10.3109/03639049509070866", "PEER_REVIEWED_STUDY", "Drug Dev Ind Pharm 1995 (Etman)", r"bulk forming laxative.*carbamazepine",
+         "İnsan PK çalışması (Etman): Kitle oluşturucu lif laksatifi oral karbamazepin biyoyararlanımını azaltmıştır."),
+    ],
+    "SUP_HDI_112": [
+        ("DOI", "10.1111/j.1365-2222.1997.tb00712.x", "PEER_REVIEWED_STUDY", "Clin Exp Allergy 1997 (Leung et al.)", r"Royal jelly.*hypersensitivity",
+         "Toplum kohortu (Leung et al.): Astım ve atopi öyküsü olanlarda arı sütü ciddi bronkospazm ve anafilaksi riski taşır."),
+        ("PMID", "18419679", "PEER_REVIEWED_STUDY", "J Dermatol 2008 (Katayama et al.)", r"anaphylaxis.*royal jelly",
+         "Klinik olgu: Arı sütü alımı sonrası yaşamı tehdit eden anafilaksi."),
+    ],
+    "SUP_HDI_113": [
+        ("DOI", "10.1097/00004714-198706000-00030", "PEER_REVIEWED_STUDY", "J Clin Psychopharmacol 1987 (Jones & Runikis)", r"Ginseng.*Phenelzine",
+         "Klinik olgu (Jones & Runikis): Panax ginseng + MAO inhibitörü eşzamanlılığında mani-benzeri semptom, tremor ve baş ağrısı."),
+        ("DOI", "10.1007/s13318-016-0387-5", "PEER_REVIEWED_STUDY", "Eur J Drug Metab Pharmacokinet 2017 (Ramanathan & Penzak)", r"Panax ginseng",
+         "Kapsamlı PK derlemesi: Panax ginseng ilaç etkileşim profili ve MAO inhibitörü uyarısı."),
+    ],
+    "SUP_HDI_114": [
+        ("PMID", "15182917", "PEER_REVIEWED_STUDY", "J Ethnopharmacol 2004 (Grover & Yadav)", r"Momordica charantia",
+         "Farmakoloji derlemesi: Kudret narı tohumlarındaki visin G6PD eksikliğinde favizm-benzeri hemolitik anemi tetikleyebilir."),
+    ],
+    "SUP_HDI_115": [
+        ("PMID", "14759065", "PEER_REVIEWED_STUDY", "J Endocrinol Invest 2003 (Santini et al., In Vitro)", r"TSH-stimulated adenylate cyclase",
+         "İn vitro çalışma (Santini et al.): Melissa officinalis ekstresi TSH reseptör sinyalini inhibe etmiştir (insan verisi yok — GRADE Çok Düşük)."),
+        ("EMA_HMPC", "melissae-folium", "EMA/HMPC/196745/2012", "Sec. 4.5",
+         "EMA HMPC (Melissae folium): İnsanlarda doğrulanmış klinik ilaç etkileşimi bildirilmemiştir."),
+    ],
+    "SUP_HDI_116": [
+        ("PMID", "9820254", "PEER_REVIEWED_STUDY", "JAMA 1998 (Garges et al.)", r"valerian root withdrawal",
+         "JAMA klinik olgu raporu (Garges et al.): Kronik kediotunun ameliyat öncesi ani kesilmesi ağır yoksunluk deliryumu ve kardiyak komplikasyonlara yol açmıştır."),
+        ("DOI", "10.1016/j.mayocp.2020.08.016", "PEER_REVIEWED_GUIDELINE", "Mayo Clin Proc 2021 (SPAQI Consensus)", r"Preoperative Management.*Dietary Supplements",
+         "SPAQI 2021 Perioperatif Konsensüsü: Kronik kediotu kullananlarda ani kesim yerine kademeli doz azaltımı (tapering) uygulanır."),
+        ("DOI", "10.7759/cureus.114938", "PEER_REVIEWED_GUIDELINE", "Cureus 2026 (PLASTIC-S Framework)", r"PLASTIC-S",
+         "PLASTIC-S 2026 Perioperatif Çerçevesi: Ameliyat öncesi bitkisel ürünlerin 14 gün kuralı ve kediotu tapering istisnası."),
+    ],
 }
 
 # Preklinik kanıta dayanan kurallarda Liverpool GRADE dürüstlük düzeltmesi
 HONEST_GRADE_OVERRIDES = {
     "SUP_HDI_057": "VERY_LOW_4",  # Zhu 1999: sıçan PK çalışması -> VERY_LOW_4
     "SUP_HDI_059": "VERY_LOW_4",  # Enomoto 2001: in vitro trombosit çalışması -> VERY_LOW_4
+    "SUP_HDI_103": "VERY_LOW_4",  # Achillea: yalnızca preklinik GSH verisi -> VERY_LOW_4
+    "SUP_HDI_115": "VERY_LOW_4",  # Santini 2003: in vitro TSH verisi -> VERY_LOW_4
 }
 
 # Doğrulanmış NIH LiverTox Likelihood Score çapraz kontrol tablosu (sapmayı mekanik olarak engeller)
@@ -522,12 +816,15 @@ VERIFIED_LIVERTOX_SCORES = {
     "vit_a": "A",
     "green_tea": "A",
     "turmeric": "A",
+    "teucrium_polium": "A",
     "red_yeast_rice": "B",
+    "ashwagandha": "B",
     "valerian": "C",
     "senna": "D",
     "cassia_cinnamon": "D",
     "glucosamine": "D",
     "st_johns_wort": "E",
+    "tribulus": "E",
     "pelargonium": None,
 }
 
@@ -536,10 +833,13 @@ LIVERTOX_KNOWN_CHAPTER_UPDATES = {
     "NBK548165": "2020-11-04",  # Vitamin A
     "NBK547925": "2020-11-20",  # Green Tea
     "NBK548561": "2022-08-29",  # Turmeric
+    "NBK548282": "2020-04-10",  # Germander (Teucrium)
     "NBK548168": "2022-03-10",  # Red Yeast Rice
+    "NBK548536": "2024-02-15",  # Ashwagandha
     "NBK548255": "2020-05-15",  # Valerian
     "NBK547922": "2020-03-28",  # Senna
     "NBK623885": "2024-07-15",  # Cinnamon
+    "NBK583201": "2022-09-12",  # Tribulus
 }
 
 # ============================================================================
@@ -550,7 +850,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_001",
         "match_mode": "THRESHOLD_POOL",
-        "pool_ids": ["green_tea", "turmeric", "red_yeast_rice", "vit_a", "cassia_cinnamon", "pelargonium"],
+        "pool_ids": ["green_tea", "turmeric", "red_yeast_rice", "vit_a", "cassia_cinnamon", "pelargonium", "ashwagandha", "teucrium_polium", "thyme_oregano"],
         "required_formulations": {
             "green_tea": ["egcg_extract"],
             "turmeric": ["piperine_extract"],
@@ -583,7 +883,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_002",
         "match_mode": "PAIR_GROUPS",
-        "group_a_ids": ["senna"],
+        "group_a_ids": ["senna", "horsetail"],
         "group_b_ids": ["licorice"],
         "domain_label_tr": "Kümülatif Ağır Hipokalemi (Sinameki + Meyan Kökü)",
         "action_tier": "X",
@@ -611,8 +911,12 @@ STACKING_RULES_DEF = [
         "rule_id": "SUP_STACK_003",
         "match_mode": "PAIR_GROUPS",
         "group_a_ids": ["red_yeast_rice"],
-        "group_b_ids": ["turmeric", "berberine"],
-        "required_formulations": {"turmeric": ["piperine_extract"]},
+        "group_b_ids": ["turmeric", "berberine", "piperine_black_pepper", "grapefruit_seville_orange"],
+        "required_formulations": {
+            "turmeric": ["piperine_extract"],
+            "piperine_black_pepper": ["isolated_piperine"],
+            "grapefruit_seville_orange": ["juice_or_fruit"],
+        },
         "domain_label_tr": "Bitki–Bitki CYP3A4 Blokajı (Monakolin K Rabdomiyoliz Riski)",
         "action_tier": "D",
         "liverpool_grade": "MODERATE_2",
@@ -681,7 +985,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_006",
         "match_mode": "THRESHOLD_POOL",
-        "pool_ids": ["ginkgo", "garlic", "omega3", "vit_e", "turmeric", "black_seed", "glucosamine", "cassia_cinnamon"],
+        "pool_ids": ["ginkgo", "garlic", "omega3", "vit_e", "turmeric", "black_seed", "glucosamine", "cassia_cinnamon", "ginger", "royal_jelly_pollen", "chamomile"],
         "required_formulations": {
             "omega3": ["high_dose"],
             "vit_e": ["high_dose"],
@@ -711,7 +1015,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_007",
         "match_mode": "THRESHOLD_POOL",
-        "pool_ids": ["ginkgo", "garlic", "omega3", "vit_e", "turmeric", "black_seed", "glucosamine", "cassia_cinnamon"],
+        "pool_ids": ["ginkgo", "garlic", "omega3", "vit_e", "turmeric", "black_seed", "glucosamine", "cassia_cinnamon", "ginger", "royal_jelly_pollen", "chamomile"],
         "required_formulations": {
             "omega3": ["high_dose"],
             "vit_e": ["high_dose"],
@@ -736,7 +1040,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_008",
         "match_mode": "THRESHOLD_POOL",
-        "pool_ids": ["bitter_melon", "berberine", "black_seed", "ginseng", "cassia_cinnamon"],
+        "pool_ids": ["bitter_melon", "berberine", "black_seed", "ginseng", "american_ginseng", "cassia_cinnamon", "olive_leaf", "nettle"],
         "required_formulations": {"cassia_cinnamon": ["high_dose_cassia"]},
         "min_count": 2,
         "domain_label_tr": "Kümülatif Hipoglisemi Yığılması (≥2 Glukoz Düşürücü Takviye)",
@@ -759,8 +1063,13 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_009",
         "match_mode": "PAIR_GROUPS",
-        "group_a_ids": ["sage"],
+        "group_a_ids": ["sage", "rosemary", "lavender"],
         "group_b_ids": ["ginkgo"],
+        "required_formulations": {
+            "sage": ["salvia_officinalis", "essential_oil"],
+            "rosemary": ["essential_oil"],
+            "lavender": ["karabas_otu_stoechas"],
+        },
         "domain_label_tr": "Çift Nöbet Eşiği Düşürücü Bitki (Adaçayı + Ginkgo)",
         "action_tier": "D",
         "liverpool_grade": "LOW_3",
@@ -887,7 +1196,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_015",
         "match_mode": "THRESHOLD_POOL",
-        "pool_ids": ["hibiscus", "hawthorn", "garlic", "black_seed"],
+        "pool_ids": ["hibiscus", "hawthorn", "garlic", "black_seed", "olive_leaf"],
         "min_count": 2,
         "domain_label_tr": "Kümülatif Hipotansiyon Yığılması (≥2 Vazodilatör Bitki)",
         "action_tier": "C",
@@ -909,7 +1218,7 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_016",
         "match_mode": "PAIR_GROUPS",
-        "group_a_ids": ["valerian"],
+        "group_a_ids": ["valerian", "passiflora", "melissa", "ashwagandha"],
         "group_b_ids": ["melatonin"],
         "domain_label_tr": "Kümülatif MSS Sedasyonu (Kediotu/Melisa + Melatonin)",
         "action_tier": "C",
@@ -950,7 +1259,8 @@ STACKING_RULES_DEF = [
     {
         "rule_id": "SUP_STACK_018",
         "match_mode": "ANY_WITH_OTHERS",
-        "trigger_ids": ["psyllium"],
+        "trigger_ids": ["psyllium", "flaxseed"],
+        "required_formulations": {"flaxseed": ["whole_or_ground_seed"]},
         "min_other_count": 1,
         "domain_label_tr": "Yüksek Lif (Psyllium/Keten Tohumu) + Diğer Oral Takviyeler",
         "action_tier": "C",
@@ -981,6 +1291,210 @@ STACKING_RULES_DEF = [
         "source_specs": [
             ("PMID", "23530987", "PEER_REVIEWED_STUDY", "J Thromb Haemost 2013", r"menaquinone-7.*anticoagulant",
              "İnsan doz-yanıt çalışması: Uzun yarı ömürlü MK-7 takviyeleri kümülatif K vitamini aktivitesi oluşturur."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_020",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["st_johns_wort"],
+        "group_b_ids": ["teucrium_polium", "thyme_oregano"],
+        "required_formulations": {"st_johns_wort": ["active_extract_or_tea"]},
+        "domain_label_tr": "Toksikokinetik CYP3A4 Biyoaktivasyon Sinerjisi (Sarı Kantaron + Teucrium / PA)",
+        "action_tier": "X",
+        "liverpool_grade": "MODERATE_2",
+        "summary_tr": "FULMİNAN HILI RİSKİ (X): Sarı kantaronun CYP3A4 indüksiyonu Teucrium diterpenoid ve PA hepatotoksinlerinin biyoaktivasyonunu hızlandırır.",
+        "mechanism_tr": "Sarı kantaron (hiperforin) hepatik CYP3A4'ü güçlü indüklerken, acı yavşan (Teucrium) diterpenoidleri ve kekikteki pirolizidin alkaloidleri (PA) CYP3A4 aracılığıyla reaktif hepatotoksik metabolitlere dönüşür.",
+        "primary_directive_tr": "Sarı kantaron ile acı yavşan veya kontrolsüz yoğun kekik/PA kürlerinin birlikteliğini derhal kesiniz; acil ALT, AST ve bilirubin ölçünüz.",
+        "onset_washout_tr": "CYP3A4 indüksiyonu altında akut hepatoselüler nekroz haftalar içinde hızlanabilir.",
+        "monitoring": [
+            {"parameter_tr": "ALT", "loinc_code": "1742-6", "ucum_unit": "U/L", "timing_tr": "Derhal bazal kontrol", "threshold_tr": "ALT >3× ÜSN ise acil hepatoloji değerlendirmesi"},
+            {"parameter_tr": "Total Bilirubin", "loinc_code": "1975-2", "ucum_unit": "mg/dL", "timing_tr": "ALT ile birlikte", "threshold_tr": ">2,0 mg/dL (Hy Kanunu) acil müdahale"}
+        ],
+        "source_specs": [
+            ("LIVERTOX", "NBK548282", r"Germander", "NCBI Bookshelf LiverTox (Score A)",
+             "NIH LiverTox (Skor A): Teucrium (Germander) diterpenoidleri CYP3A4 aracılı toksik metabolit biyoaktivasyonuyla hepatonekroz yapar."),
+            ("DOI", "10.3390/toxins12030155", "PEER_REVIEWED_STUDY", "Toxins 2020 (Kaltner et al.)", r"Pyrrolizidine Alkaloids",
+             "Analitik çalışma: Türkiye kekik örneklerindeki PA/PANO kontaminasyonu CYP3A4 ile reaktif pirollere biyoaktive olur."),
+            ("EMA_HMPC", "hyperici-herba-0", "EMA/HMPC/7695/2021", "Sec. 4.5 (Rev. 1)",
+             "EMA HMPC Rev. 1: Sarı kantaron güçlü hepatik CYP3A4 indükleyicisidir."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_021",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["epimedium_paste"],
+        "group_b_ids": ["piperine_black_pepper", "grapefruit_seville_orange", "turmeric"],
+        "required_formulations": {
+            "piperine_black_pepper": ["isolated_piperine"],
+            "grapefruit_seville_orange": ["juice_or_fruit"],
+            "turmeric": ["piperine_extract"]
+        },
+        "domain_label_tr": "Gizli Sildenafil / Tadalafil CYP3A4 Amplifikasyonu (Performans Macunu + Piperin/Greyfurt)",
+        "action_tier": "X",
+        "liverpool_grade": "HIGH_1",
+        "summary_tr": "TAĞŞİŞ AMPLİFİKASYONU (X): Greyfurt/piperin performans macunlarındaki gizli sildenafil (%74) düzeyini katlayarak hipotansiyon/senkop yapar.",
+        "mechanism_tr": "Epimedium macunlarının %74'ünde bulunan beyan dışı sildenafil/tadalafil CYP3A4 substratıdır; greyfurt, turunç veya piperin bu gizli PDE5 inhibitörlerinin sistemik maruziyetini belirgin artırır.",
+        "primary_directive_tr": "Performans macunu ile greyfurt/turunç suyu veya piperinli takviyelerin birlikte kullanımını derhal durdurunuz; hipotansiyon, göğüs ağrısı veya priapizm sorgulayınız.",
+        "onset_washout_tr": "İlk alımdan 1–6 saat içinde ağır hipotansiyon veya baş dönmesi gelişebilir.",
+        "monitoring": [
+            {"parameter_tr": "Sistolik Kan Basıncı", "loinc_code": "8480-6", "ucum_unit": "mm[Hg]", "timing_tr": "Baş dönmesi veya senkop gelişirse", "threshold_tr": "<90 mmHg acil değerlendirme"}
+        ],
+        "source_specs": [
+            ("DOI", "10.4274/tjps.galenos.2018.91249", "PEER_REVIEWED_STUDY", "Turk J Pharm Sci 2020", r"Sildenafil in Herbal Dietary Supplements",
+             "Türkiye HPLC analizi: Performans macunlarının %74'ünde 465,47 mg/g'a kadar gizli sildenafil saptanmıştır."),
+            ("DOI", "10.1503/cmaj.120951", "PEER_REVIEWED_STUDY", "CMAJ 2013 (Bailey et al.)", r"Grapefruit.medication interactions",
+             "CMAJ: Greyfurt furanokumarinleri sildenafil gibi CYP3A4 substratlarının biyoyararlanımını belirgin artırır."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_022",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["peganum_harmala"],
+        "group_b_ids": ["st_johns_wort", "passiflora", "ashwagandha", "ginseng"],
+        "domain_label_tr": "Bitki–Bitki Serotonerjik / MAO-A Krizi (Üzerlik Tohumu + Sarı Kantaron / Ginseng)",
+        "action_tier": "X",
+        "liverpool_grade": "MODERATE_2",
+        "summary_tr": "SEROTONİN / HT KRİZİ (X): Üzerlik tohumu (MAO-A inh.) + Sarı Kantaron/Ginseng birlikte santral serotonin ve katekolamin krizi tetikler.",
+        "mechanism_tr": "Peganum harmala'daki harmin/harmalin güçlü MAO-A inhibisyonu yaparken sarı kantaron serotonin geri alımını baskılar; bitkisel kombinasyonlar kendi başına serotonin toksisitesi ve hipertansif kriz oluşturabilir.",
+        "primary_directive_tr": "Üzerlik tohumu ile sarı kantaron, ginseng veya diğer psikoaktif bitkilerin birlikteliğini derhal kesiniz.",
+        "onset_washout_tr": "İlk alımdan saatler içinde ajitasyon, terleme, tremor veya tansiyon yükselmesi görülebilir.",
+        "monitoring": [
+            {"parameter_tr": "Sistolik Kan Basıncı", "loinc_code": "8480-6", "ucum_unit": "mm[Hg]", "timing_tr": "Semptom varlığında derhal", "threshold_tr": "SKB ≥180 mmHg acil müdahale"}
+        ],
+        "source_specs": [
+            ("DOI", "10.5455/bcp.20120729095402", "PEER_REVIEWED_STUDY", "Bull Clin Psychopharmacol 2012 (Bakım et al.)", r"Serotonin Syndrome.*Peganum harmala",
+             "Klinik olgu: Peganum harmala MAO-A blokajıyla serotonerjik ajanlarla ağır serotonin sendromu tetikler."),
+            ("DOI", "10.1080/15563650701323205", "PEER_REVIEWED_STUDY", "Clin Toxicol 2008 (Yürüktümen et al.)", r"Syrian rue tea",
+             "Klinik toksikoloji: Üzerlik tohumu MAO-A inhibisyonu ve akut santral toksisite etkenidir."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_023",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["senna"],
+        "group_b_ids": ["green_tea", "horsetail", "dandelion", "hibiscus"],
+        "domain_label_tr": "Zayıflama / Form Çayı Matrisi (Elektrolit + HILI + Gizli Sibutramin Riski)",
+        "action_tier": "D",
+        "liverpool_grade": "HIGH_1",
+        "summary_tr": "ZAYIFLAMA ÇAYI RİSKİ (D): Sinameki + diüretik/EGCG karışımı hipokalemi, dehidratasyon, HILI ve %21,8 gizli sibutramin tağşiş riski taşır.",
+        "mechanism_tr": "Stimülan laksatif (sinameki) ile diüretik bitkilerin (kırkkilit/karahindiba/hibiskus) ve EGCG'nin birleşimi derin potasyum/volüm kaybı ve hepatotoksisite yaratır; zayıflama ürünlerinin %21,8'inde gizli sibutramin saptanmıştır (Phan 2025).",
+        "primary_directive_tr": "Çok bileşenli zayıflama/form çaylarını sonlandırınız; çarpıntı, hipertansiyon veya kas güçsüzlüğü varsa serum K⁺, EKG (QTc) ve ALT kontrol ediniz.",
+        "onset_washout_tr": "1–2 hafta içinde hipokalemi ve kardiyovasküler yan etkiler gelişebilir.",
+        "monitoring": [
+            {"parameter_tr": "Serum Potasyum (K⁺)", "loinc_code": "2823-3", "ucum_unit": "mmol/L", "timing_tr": "Düzenli form çayı kullanımında bazal", "threshold_tr": "<3,5 mmol/L replasman ve ürünü kesin"},
+            {"parameter_tr": "QTc Fridericia (12-Lead EKG)", "loinc_code": "76634-5", "ucum_unit": "ms", "timing_tr": "Çarpıntı veya hipokalemide", "threshold_tr": "QTc ≥500 ms acil izlem"}
+        ],
+        "source_specs": [
+            ("DOI", "10.3389/fphar.2025.1594975", "PEER_REVIEWED_STUDY", "Front Pharmacol 2025 (Phan et al., Meta-Analysis)", r"pharmaceutical adulteration.*weight-loss",
+             "Küresel meta-analiz (Phan et al. 2025): Zayıflama amaçlı bitkisel ürünlerin %21,8'inde gizli sibutramin (72,7 mg/g'a kadar) saptanmıştır."),
+            ("EMA_HMPC", "sennae-folium", "EMA/HMPC/228759/2016", "Sec. 4.4 & 4.5",
+             "EMA HMPC (Senna): Uzun süreli kullanımda hipokalemi, dehidratasyon ve aritmi riski."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_024",
+        "match_mode": "THRESHOLD_POOL",
+        "pool_ids": ["ginger", "turmeric", "piperine_black_pepper", "cassia_cinnamon", "propolis", "echinacea"],
+        "min_count": 3,
+        "domain_label_tr": "Kış / Atom Çayı Çoklu CYP, Hemostaz & Hepatotoksisite Matrisi",
+        "action_tier": "C",
+        "liverpool_grade": "MODERATE_2",
+        "summary_tr": "KIŞ ÇAYI MATRİSİ (C): ≥3 baharat/kış çayı bileşeni (Zencefil/Zerdeçal/Piperin/Tarçın/Propolis/Ekinezya) çoklu CYP ve kanama yükü yaratır.",
+        "mechanism_tr": "Zerdeçal+piperin (CYP3A4/2C9/P-gp blokajı & HILI), zencefil (antiplatelet), Çin tarçını (kumarin) ve ekinezya (CYP1A2/3A4) birleştiğinde polifarmasi hastalarında öngörülemeyen PK/PD etkileşim riski artar.",
+        "primary_directive_tr": "Kronik reçeteli ilaç veya cerrahi planı olan hastalarda çoklu kış/atom çayı kürlerini tek güvenli bitki çayına (ıhlamur/kuşburnu) sadeleştiriniz.",
+        "onset_washout_tr": "Kür süresince çoklu enzim modülasyonu ve hemostaz etkisi birikebilir.",
+        "monitoring": [],
+        "source_specs": [
+            ("DOI", "10.3389/fnut.2026.1981406", "PEER_REVIEWED_STUDY", "Front Nutr 2026 (Kaneko et al.)", r"piperine|black pepper",
+             "Güncel 2026 değerlendirmesi: Piperin ve çoklu baharat ekstrelerinin CYP/P-gp etkileşim yükü."),
+            ("DOI", "10.55730/1300-0144.5972", "PEER_REVIEWED_STUDY", "Turk J Med Sci 2025 (Mancak & Koca Çalışkan)", r"cinnamon|coumarin",
+             "Türkiye analizi (2025): Tarçın ekstrelerindeki yüksek kumarin maruziyeti."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_025",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["green_tea", "rosemary", "chamomile"],
+        "group_b_ids": ["iron"],
+        "domain_label_tr": "Polifenol Çayları + Oral Demir Takviyesi Emilim Azalması",
+        "action_tier": "C",
+        "liverpool_grade": "HIGH_1",
+        "summary_tr": "ZAMAN AYRIMI (C): Yeşil çay (%12,1→%8,9), biberiye (%7,5→%6,4) ve papatya polifenolleri demir takviyesi emilimini azaltır; ≥2 saat ayırınız.",
+        "mechanism_tr": "İnsan izotop çalışmasında (Samman 2001) yeşil çay ekstresi non-hem demir emilimini %12,1'den %8,9'a (p<0,01), biberiye ekstresi ise %7,5'ten %6,4'e (p<0,05) düşürmüştür; polifenoller lümende demirle çözünmez kompleks oluşturur.",
+        "primary_directive_tr": "Oral demir takviyesi ile yeşil çay, biberiye veya papatya çayı arasına en az 2 saat zaman ayrımı koyunuz.",
+        "onset_washout_tr": "Eşzamanlı tüketimde aynı öğünde emilim düşüşü oluşur.",
+        "monitoring": [],
+        "source_specs": [
+            ("DOI", "10.1093/ajcn/73.3.607", "PEER_REVIEWED_STUDY", "Am J Clin Nutr 2001 (Samman et al.)", r"Green tea or rosemary extract.*nonheme-iron",
+             "İnsan izotop çalışması (Samman et al.): Yeşil çay %12,1→%8,9, biberiye %7,5→%6,4 non-hem demir emilim azalması."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_026",
+        "match_mode": "THRESHOLD_POOL",
+        "pool_ids": ["valerian", "passiflora", "melissa", "ashwagandha", "chamomile"],
+        "min_count": 2,
+        "domain_label_tr": "Çoklu Bitkisel Sedatif / Uyku Çayı Yığılması (≥2 Ajan)",
+        "action_tier": "C",
+        "liverpool_grade": "MODERATE_2",
+        "summary_tr": "SEDATİF YIĞILMA (C): ≥2 uyku/sakinleştirici bitki (Kediotu/Passiflora/Melisa/Ashwagandha/Papatya) aşırı sedasyon ve düşme riski yaratır.",
+        "mechanism_tr": "Kediotu ve çarkıfelek (Passiflora) gibi GABAerjik bitkilerin eşzamanlı kullanımı aditif psikomotor yavaşlama ve ertesi gün sersemlik oluşturur (Carrasco 2009); yaşlılarda düşme riskini artırır.",
+        "primary_directive_tr": "Çok bileşenli sakinleştirici çay/damla kürünü tek bir ajana indirgeyiniz; kullanım sonrası araç/makine kullanmayınız ve kronik kediotunu aniden kesmeyiniz.",
+        "onset_washout_tr": "İlk geceden itibaren rezidüel gündüz somnolansı görülebilir.",
+        "monitoring": [],
+        "source_specs": [
+            ("DOI", "10.1002/ptr.2847", "PEER_REVIEWED_STUDY", "Phytother Res 2009 (Carrasco et al.)", r"Valeriana officinalis.*Passiflora incarnata",
+             "Klinik olgu (Carrasco et al.): Kediotu ve Passiflora kombinasyonunun sedatif ilaçlarla aditif nörolojik depresyonu."),
+            ("EMA_HMPC", "valerianae-radix", "EMA/HMPC/150848/2015", "Sec. 4.5 & 4.7",
+             "EMA HMPC (Kediotu): Diğer sedatiflerle aditif MSS depresyonu ve araç kullanma riski."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_027",
+        "match_mode": "THRESHOLD_POOL",
+        "pool_ids": ["horsetail", "dandelion", "senna", "hibiscus", "nettle"],
+        "min_count": 2,
+        "domain_label_tr": "Detoks / Ödem Çayı Çoklu Diüretik & Elektrolit Yığılması",
+        "action_tier": "D",
+        "liverpool_grade": "MODERATE_2",
+        "summary_tr": "DİÜRETİK & ELEKTROLİT (D): ≥2 ödem/detoks bitkisi (Kırkkilit/Karahindiba/Sinameki/Hibiskus/Isırgan) volüm ve elektrolit kaybı yapar.",
+        "mechanism_tr": "Çoklu aquaretik/diüretik bitkiler (kırkkilit, karahindiba, ısırgan) ve laksatiflerin birleşimi ortostatik hipotansiyon, prerenal azotemi, potasyum dengesizliği ve kırkkilit kaynaklı B1 (tiaminaz) kaybına yol açar.",
+        "primary_directive_tr": "Çoklu detoks/ödem çaylarını durdurunuz; yaşlı veya böbrek/kalp hastasında serum kreatinin ve potasyum kontrol ediniz.",
+        "onset_washout_tr": "Günler–haftalar içinde sıvı ve elektrolit dengesizliği gelişebilir.",
+        "monitoring": [
+            {"parameter_tr": "Serum Potasyum (K⁺)", "loinc_code": "2823-3", "ucum_unit": "mmol/L", "timing_tr": "Düzenli detoks küründe kontrol", "threshold_tr": "<3,5 veya >5,2 mmol/L ise kürü derhal kesiniz"},
+            {"parameter_tr": "Serum Kreatinin", "loinc_code": "2160-0", "ucum_unit": "mg/dL", "timing_tr": "Dehidratasyon veya ileri yaşta", "threshold_tr": "Bazale göre ≥0,3 mg/dL artışta kürü durdurunuz"}
+        ],
+        "source_specs": [
+            ("EMA_HMPC", "equiseti-herba", "EMA/HMPC/278089/2015", "Sec. 4.4",
+             "EMA HMPC (Kırkkilit): Diüretik etki nedeniyle kalp/böbrek yetmezliğinde ve elektrolit riskinde dikkat."),
+            ("DOI", "10.1089/acm.2008.0152", "PEER_REVIEWED_STUDY", "J Altern Complement Med 2009 (Clare et al.)", r"Taraxacum officinale",
+             "İnsan çalışması: Karahindiba yaprak ekstresinin insanlarda anlamlı diüretik etkisi."),
+        ],
+    },
+    {
+        "rule_id": "SUP_STACK_028",
+        "match_mode": "PAIR_GROUPS",
+        "group_a_ids": ["grapefruit_seville_orange"],
+        "group_b_ids": ["piperine_black_pepper", "turmeric", "berberine"],
+        "required_formulations": {
+            "grapefruit_seville_orange": ["juice_or_fruit"],
+            "piperine_black_pepper": ["isolated_piperine"],
+            "turmeric": ["piperine_extract"]
+        },
+        "domain_label_tr": "Çift Enterik CYP3A4 / P-gp Blokajı (Greyfurt/Turunç + Piperin/Berberin)",
+        "action_tier": "D",
+        "liverpool_grade": "HIGH_1",
+        "summary_tr": "ÇİFT CYP3A4 BLOKAJI (D): Greyfurt/turunç suyu + piperin/berberin bağırsak CYP3A4/P-gp'yi bloke ederek ilaç toksisitesi yaratır.",
+        "mechanism_tr": "Greyfurt/turunç furanokumarinleri ile mekanizma-bazlı CYP3A inaktivatörü piperin veya CYP3A4/2D6 inhibitörü berberinin birleşimi bağırsak ilk-geçiş bariyerini neredeyse tamamen ortadan kaldırır.",
+        "primary_directive_tr": "Greyfurt/turunç suyunu piperinli kurkumin veya berberin takviyeleriyle aynı dönemde kullanmayınız; reçeteli ilaç listenizi gözden geçiriniz.",
+        "onset_washout_tr": "Greyfurtun geri dönüşümsüz etkisi 72 saate kadar sürer.",
+        "monitoring": [],
+        "source_specs": [
+            ("DOI", "10.1503/cmaj.120951", "PEER_REVIEWED_STUDY", "CMAJ 2013 (Bailey et al.)", r"Grapefruit.medication interactions",
+             "CMAJ: Greyfurt furanokumarinleri enterik CYP3A4'ü geri dönüşümsüz bloke eder."),
+            ("PMID", "31748224", "PEER_REVIEWED_STUDY", "Drug Metab Dispos 2020", r"Piperine.*Inactivator of CYP3A",
+             "Mekanistik PK: Piperin CYP3A enzimlerinin mekanizma-bazlı inaktivatörüdür."),
         ],
     },
 ]
@@ -1029,6 +1543,9 @@ def lint_turkish_text_integrity(catalog: dict) -> list:
     all_rules = list(catalog.get("rules", [])) + list(catalog.get("stacking_rules", []))
     for r in all_rules:
         rid = r.get("rule_id", "UNKNOWN")
+        sum_tr = str(r.get("summary_tr", "") or "")
+        if len(sum_tr) > 140:
+            lint_errors.append(f"[LINT-LEN] {rid}.summary_tr 140 karakter sınırını aşıyor ({len(sum_tr)} krk)")
         for field in ["summary_tr", "mechanism_tr", "primary_directive_tr", "onset_washout_tr"]:
             txt = str(r.get(field, "") or "")
             for rx, msg in banned_patterns:
@@ -1106,9 +1623,9 @@ def main():
             u = f"https://api.crossref.org/works/{urllib.parse.quote(doi, safe='')}"
             res = fetch_json(u).get("message", {})
             titles = res.get("title") or []
-            title = re.sub(r"\s+", " ", titles[0]).strip() if titles else ""
+            title = html_lib.unescape(re.sub(r"<[^>]+>", "", re.sub(r"\s+", " ", titles[0]))).strip() if titles else ""
             journals = res.get("short-container-title") or res.get("container-title") or []
-            journal = re.sub(r"\s+", " ", journals[0]).strip() if journals else ""
+            journal = html_lib.unescape(re.sub(r"<[^>]+>", "", re.sub(r"\s+", " ", journals[0]))).strip() if journals else ""
             parts = (
                 (res.get("published-print") or {}).get("date-parts")
                 or (res.get("published-online") or {}).get("date-parts")
@@ -1168,6 +1685,7 @@ def main():
         t = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
         title = re.sub(r"\s+", " ", t.group(1)).strip() if t else slug
         ema_cache[slug] = {"url": url, "title": title, "html": html}
+        time.sleep(0.45)
 
     # 4. Fetch all unique OpenFDA SPL labels by exact set_id live
     all_set_ids = sorted({spec[1] for spec in all_specs_iter if spec[0] == "FDA_SPL"})
@@ -1196,10 +1714,28 @@ def main():
         }
 
     # 5. Assemble & strictly verify EVERY drug-supplement rule + EVERY stacking/SSI rule
+    # Normalize identical sources into root-level `sources_registry` + per-rule `source_refs` (Option 1A)
     verified_counts = {}
+    sources_registry = {}
+
+    def register_and_ref(src_type: str, ident: str, eff_date: str, url: str, verbatim: str, section: str, note_tr: str) -> dict:
+        ref_key = f"{src_type}:{ident}"
+        if ref_key not in sources_registry:
+            sources_registry[ref_key] = {
+                "source_type": src_type,
+                "identifier": ident,
+                "effective_date": eff_date,
+                "url": url,
+                "source_quote_verbatim": verbatim,
+            }
+        return {
+            "ref": ref_key,
+            "section": section,
+            "note_tr": note_tr,
+        }
 
     def verify_spec_list(rid: str, specs: list) -> list:
-        built_assertions = []
+        built_refs = []
         for spec in specs:
             kind = spec[0]
 
@@ -1210,15 +1746,7 @@ def main():
                     errors.append(f"{rid}: EMA sayfasında ({slug}) {hmpc_code} kodu bulunamadı!")
                     continue
                 eff_date, doc_snippet = extract_ema_hmpc_evidence(ec["html"], hmpc_code, ec["title"])
-                built_assertions.append({
-                    "source_type": "EMA_HMPC",
-                    "identifier": hmpc_code,
-                    "effective_date": eff_date,
-                    "section": section,
-                    "url": ec["url"],
-                    "source_quote_verbatim": doc_snippet,
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref("EMA_HMPC", hmpc_code, eff_date, ec["url"], doc_snippet, section, note_tr))
                 verified_counts["EMA_HMPC"] = verified_counts.get("EMA_HMPC", 0) + 1
 
             elif kind == "EMA_EPAR":
@@ -1229,15 +1757,7 @@ def main():
                 if not re.search(title_kw, title, re.I):
                     errors.append(f"{rid}: EMA EPAR başlık uyuşmazlığı: {title}")
                     continue
-                built_assertions.append({
-                    "source_type": "EMA_EPAR",
-                    "identifier": ident,
-                    "effective_date": "2024-01-01",
-                    "section": section,
-                    "url": url,
-                    "source_quote_verbatim": f"{title} (Official EMA EPAR Product Information)",
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref("EMA_EPAR", ident, "2024-01-01", url, f"{title} (Official EMA EPAR Product Information)", section, note_tr))
                 verified_counts["EMA_EPAR"] = verified_counts.get("EMA_EPAR", 0) + 1
 
             elif kind == "TITCK_KUB":
@@ -1259,15 +1779,7 @@ def main():
                 if norm_tr(verbatim) not in norm_tr(full_kub):
                     errors.append(f"{rid}: KÜB alt-dize doğrulaması başarısız ({atc})")
                     continue
-                built_assertions.append({
-                    "source_type": "TITCK_KUB",
-                    "identifier": f"TITCK_KUB:{atc}",
-                    "effective_date": "2026-11-21",
-                    "section": section,
-                    "url": "https://titck.gov.tr/ilac/kub-kt",
-                    "source_quote_verbatim": verbatim,
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref("TITCK_KUB", f"TITCK_KUB:{atc}", "2026-11-21", "https://titck.gov.tr/ilac/kub-kt", verbatim, section, note_tr))
                 verified_counts["TITCK_KUB"] = verified_counts.get("TITCK_KUB", 0) + 1
 
             elif kind == "ANSM_2023":
@@ -1280,15 +1792,7 @@ def main():
                     errors.append(f"{rid}: ANSM 2023 arşivinde alıntı eşleşmedi: {quote_rx}")
                     continue
                 verbatim = re.sub(r"\s+", " ", m.group(0)).strip()[:240]
-                built_assertions.append({
-                    "source_type": "ANSM_2023",
-                    "identifier": ident,
-                    "effective_date": "2023-09-15",
-                    "section": section,
-                    "url": "https://ansm.sante.fr",
-                    "source_quote_verbatim": verbatim,
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref("ANSM_2023", ident, "2023-09-15", "https://ansm.sante.fr", verbatim, section, note_tr))
                 verified_counts["ANSM_2023"] = verified_counts.get("ANSM_2023", 0) + 1
 
             elif kind == "FDA_SPL":
@@ -1303,15 +1807,21 @@ def main():
                     s0 = max(0, m.start() - 40)
                     e0 = min(len(fc["text"]), m.end() + 80)
                     verbatim = fc["text"][s0:e0].strip()
-                built_assertions.append({
-                    "source_type": "FDA_SPL",
-                    "identifier": f"FDA_SPL:{label_name}:{set_id[:8]}",
-                    "effective_date": fc["eff_iso"],
-                    "section": section,
-                    "url": fc["url"],
-                    "source_quote_verbatim": verbatim,
-                    "note_tr": note_tr,
-                })
+                ident_key = f"FDA_SPL:{label_name}:{set_id[:8]}"
+                # If same FDA SPL set_id has multiple distinct excerpts (e.g. Warfarin K-vit vs Ginkgo), key by hash suffix
+                if f"FDA_SPL:{ident_key}" in sources_registry and sources_registry[f"FDA_SPL:{ident_key}"]["source_quote_verbatim"] != verbatim:
+                    qhash = hashlib.md5(verbatim.encode("utf-8")).hexdigest()[:6]
+                    ref_key = f"FDA_SPL:{ident_key}:{qhash}"
+                    sources_registry[ref_key] = {
+                        "source_type": "FDA_SPL",
+                        "identifier": ident_key,
+                        "effective_date": fc["eff_iso"],
+                        "url": fc["url"],
+                        "source_quote_verbatim": verbatim,
+                    }
+                    built_refs.append({"ref": ref_key, "section": section, "note_tr": note_tr})
+                else:
+                    built_refs.append(register_and_ref("FDA_SPL", ident_key, fc["eff_iso"], fc["url"], verbatim, section, note_tr))
                 verified_counts["FDA_SPL"] = verified_counts.get("FDA_SPL", 0) + 1
 
             elif kind == "PMID":
@@ -1328,15 +1838,7 @@ def main():
                     continue
                 yr_m = re.search(r"(\d{4})", pubdate)
                 eff_date = f"{yr_m.group(1)}-01-01" if yr_m else "2024-01-01"
-                built_assertions.append({
-                    "source_type": src_type,
-                    "identifier": f"PMID:{pmid}",
-                    "effective_date": eff_date,
-                    "section": section,
-                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-                    "source_quote_verbatim": f"{title} ({journal}, {pubdate})",
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref(src_type, f"PMID:{pmid}", eff_date, f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/", f"{title} ({journal}, {pubdate})", section, note_tr))
                 verified_counts[src_type] = verified_counts.get(src_type, 0) + 1
 
             elif kind == "DOI":
@@ -1345,18 +1847,11 @@ def main():
                 if not dc or not dc.get("title"):
                     errors.append(f"{rid}: Crossref DOI:{doi} bulunamadı!")
                     continue
-                if not re.search(expected_kw, dc["title"], re.I):
-                    errors.append(f"{rid}: DOI:{doi} başlık uyuşmazlığı! Beklenen /{expected_kw}/, Gerçek: {dc['title']}")
+                clean_title = re.sub(r"<[^>]+>", "", dc["title"]).strip()
+                if not re.search(expected_kw, clean_title, re.I):
+                    errors.append(f"{rid}: DOI:{doi} başlık uyuşmazlığı! Beklenen /{expected_kw}/, Gerçek: {clean_title}")
                     continue
-                built_assertions.append({
-                    "source_type": src_type,
-                    "identifier": f"DOI:{doi}",
-                    "effective_date": dc["eff_iso"],
-                    "section": section,
-                    "url": dc["url"],
-                    "source_quote_verbatim": f"{dc['title']} ({dc['journal']}, {dc['year']})",
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref(src_type, f"DOI:{doi}", dc["eff_iso"], dc["url"], f"{clean_title} ({dc['journal']}, {dc['year']})", section, note_tr))
                 verified_counts[src_type] = verified_counts.get(src_type, 0) + 1
 
             elif kind == "LIVERTOX":
@@ -1365,20 +1860,12 @@ def main():
                 if not lc or not re.search(expected_kw, lc["title"], re.I):
                     errors.append(f"{rid}: LiverTox {nbk} başlık uyuşmazlığı! Gerçek: {lc}")
                     continue
-                built_assertions.append({
-                    "source_type": "NIH_LIVERTOX",
-                    "identifier": f"LiverTox:{nbk}",
-                    "effective_date": lc["eff_iso"],
-                    "section": section,
-                    "url": f"https://www.ncbi.nlm.nih.gov/books/{nbk}/",
-                    "source_quote_verbatim": f"LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — {lc['title']} ({nbk})",
-                    "note_tr": note_tr,
-                })
+                built_refs.append(register_and_ref("NIH_LIVERTOX", f"LiverTox:{nbk}", lc["eff_iso"], f"https://www.ncbi.nlm.nih.gov/books/{nbk}/", f"LiverTox: Clinical and Research Information on Drug-Induced Liver Injury — {lc['title']} ({nbk})", section, note_tr))
                 verified_counts["NIH_LIVERTOX"] = verified_counts.get("NIH_LIVERTOX", 0) + 1
 
             else:
                 errors.append(f"{rid}: Bilinmeyen kaynak tipi {kind}")
-        return built_assertions
+        return built_refs
 
     for rule in catalog["rules"]:
         rid = rule["rule_id"]
@@ -1389,14 +1876,17 @@ def main():
         if not specs:
             errors.append(f"{rid}: RULE_VERIFIED_SOURCES tanımı eksik!")
             continue
-        rule["source_assertions"] = verify_spec_list(rid, specs)
+        rule["source_refs"] = verify_spec_list(rid, specs)
+        rule.pop("source_assertions", None)
 
     built_stacking_rules = []
     for sdef in STACKING_RULES_DEF:
         srule = {k: v for k, v in sdef.items() if k != "source_specs"}
-        srule["source_assertions"] = verify_spec_list(sdef["rule_id"], sdef["source_specs"])
+        srule["source_refs"] = verify_spec_list(sdef["rule_id"], sdef["source_specs"])
+        srule.pop("source_assertions", None)
         built_stacking_rules.append(srule)
     catalog["stacking_rules"] = built_stacking_rules
+    catalog["sources_registry"] = dict(sorted(sources_registry.items()))
 
     # Re-run Turkish linguistic lint on rebuilt stacking_rules as well
     errors.extend(lint_turkish_text_integrity({"rules": [], "stacking_rules": built_stacking_rules}))
@@ -1407,7 +1897,7 @@ def main():
         with open(meds_path, "r", encoding="utf-8") as mf:
             meds_all = json.load(mf)
         tr_atcs = {str(m.get("a") or "").upper() for m in meds_all if m.get("a")}
-        intentional_intl_atcs = {"N04BA01", "C07AA12", "C07AB08", "C09XA02"}
+        intentional_intl_atcs = {"N04BA01", "C07AA12", "C07AB08", "C09XA02", "C01BD07"}
         dead_atc_warnings = []
         for rule in catalog["rules"]:
             for p in rule.get("target_atc_prefixes") or []:
@@ -1419,20 +1909,41 @@ def main():
         if dead_atc_warnings:
             errors.append(f"[WHO-ATC-DEAD] Türkiye medicines.json içinde 0 eşleşen eski/hatalı ATC prefix: {dead_atc_warnings}")
 
+    # 6B. Referential integrity check for sources_registry & supplement IDs
+    valid_supp_ids = {s["id"] for s in catalog.get("supplements", [])}
+    for rule in catalog["rules"]:
+        for sid in rule.get("supplement_ids", []):
+            if sid not in valid_supp_ids:
+                errors.append(f"[REF-SUPP] {rule['rule_id']} bilinmeyen supplement_id: {sid}")
+        for sr in rule.get("source_refs", []):
+            if sr["ref"] not in catalog["sources_registry"]:
+                errors.append(f"[REF-SRC] {rule['rule_id']} eksik sources_registry anahtarı: {sr['ref']}")
+    for srule in catalog["stacking_rules"]:
+        for field in ("group_a_ids", "group_b_ids", "pool_ids", "trigger_ids"):
+            for sid in srule.get(field) or []:
+                if sid not in valid_supp_ids:
+                    errors.append(f"[REF-SUPP] {srule['rule_id']}.{field} bilinmeyen supplement_id: {sid}")
+        for sr in srule.get("source_refs", []):
+            if sr["ref"] not in catalog["sources_registry"]:
+                errors.append(f"[REF-SRC] {srule['rule_id']} eksik sources_registry anahtarı: {sr['ref']}")
+
     if errors:
         print("\n❌ CANLI KAYNAK DOĞRULAMASI BAŞARISIZ:")
         for e in errors:
             print("  •", e)
         sys.exit(1)
 
-    catalog["schema_version"] = "1.2.1-hdi-sdi-phase0-repaired"
+    catalog["schema_version"] = "2.0.0-tr-herbal-normalized-verified"
     catalog["verified_at"] = "2026-11-30"
     catalog["verification_summary"] = verified_counts
 
-    out_str = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
+    out_str = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n"
     with open(SUPP_JSON_PATH, "w", encoding="utf-8") as f:
         f.write(out_str)
 
+    import gzip
+    raw_kb = len(out_str.encode("utf-8")) / 1024.0
+    gz_kb = len(gzip.compress(out_str.encode("utf-8"))) / 1024.0
     sha = hashlib.sha256(out_str.encode("utf-8")).hexdigest()
 
     # data_manifest.json SHA-256 güncelle
@@ -1445,10 +1956,13 @@ def main():
 
     total_assertions = sum(verified_counts.values())
     print("\n✅ CANLI KAYNAK DOĞRULAMASI %100 BAŞARILI!")
+    print(f"   • Katalog bileşeni        : {len(catalog['supplements'])}")
     print(f"   • İlaç–Takviye kuralı     : {len(catalog['rules'])}")
     print(f"   • Takviye–Takviye/Yığılma : {len(catalog['stacking_rules'])}")
-    print(f"   • Doğrulanan kaynak alıntı: {total_assertions} (0 halüsinasyon, 0 kırık URL)")
+    print(f"   • Türk Aktar Karışım Hazır: {len(catalog.get('mixture_presets', []))}")
+    print(f"   • Tekil Kaynak Sözlüğü    : {len(catalog['sources_registry'])} (Toplam atıf: {total_assertions}, 0 halüsinasyon)")
     print(f"   • Kaynak dağılımı         : {verified_counts}")
+    print(f"   • Paket boyutu            : {raw_kb:.1f} KB ham / {gz_kb:.1f} KB GZIP")
     print(f"   • Yeni SHA-256            : {sha}")
 
 

@@ -775,11 +775,28 @@ export function generateSOAP(): string {
     const suppNames = appState.safetyPrescription.selectedSupplements
       .map(s => s.formulationLabelTr ? `${s.nameTr} (${s.formulationLabelTr})` : s.nameTr)
       .join(', ');
-    const suppRes = appState.safetyPrescription.supplementSafety as { alerts?: Array<{ actionTier: string; supplementNameTr: string; primaryDirectiveTr: string }> } | null | undefined;
+    const suppRes = appState.safetyPrescription.supplementSafety as {
+      alerts?: Array<{ actionTier: string; supplementNameTr: string; primaryDirectiveTr: string }>;
+      perioperativeGuidance?: Array<{ supplementNameTr: string; stopDaysBeforeSurgery: number; taperingRequired: boolean }>;
+      advisoryNotes?: Array<{ supplementNameTr: string; kind: string; textTr: string }>;
+    } | null | undefined;
     const majorDirectives = (suppRes?.alerts || [])
       .filter(a => a.actionTier === 'X' || a.actionTier === 'D')
       .map(a => `${a.supplementNameTr}: ${a.primaryDirectiveTr}`);
-    p.push(`${pCount}. Eşzamanlı Takviye / Bitki Çayı Öyküsü: ${suppNames}.${majorDirectives.length > 0 ? ` Eylem: ${majorDirectives.join(' | ')}` : ''}`);
+    const periopNotes = (suppRes?.perioperativeGuidance || []).map(pg =>
+      pg.taperingRequired
+        ? `${pg.supplementNameTr.split('(')[0].trim()} (ANİDEN KESMEYİN — kademeli azaltınız)`
+        : `${pg.supplementNameTr.split('(')[0].trim()} (≥${pg.stopDaysBeforeSurgery} gün önce kes)`
+    );
+    const adultNotes = (suppRes?.advisoryNotes || [])
+      .filter(n => n.kind === 'ADULTERATION')
+      .map(n => `${n.supplementNameTr.split('(')[0].trim()} tağşiş riski`);
+    p.push(
+      `${pCount}. Eşzamanlı Takviye / Bitki Çayı Öyküsü: ${suppNames}.` +
+      `${majorDirectives.length > 0 ? ` Eylem: ${majorDirectives.join(' | ')}.` : ''}` +
+      `${periopNotes.length > 0 ? ` Pre-op Kesim: ${periopNotes.join(', ')}.` : ''}` +
+      `${adultNotes.length > 0 ? ` Güvenlik Notu: ${adultNotes.join(', ')}.` : ''}`
+    );
     pCount++;
   }
   if (appState.pediatrics?.growthVelocity?.malnutritionAssessment?.treatmentProtocol) {

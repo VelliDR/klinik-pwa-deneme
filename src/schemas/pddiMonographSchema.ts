@@ -430,6 +430,7 @@ export const ALLOWED_EVIDENCE_URL_HOSTS = [
   'repo.napdi.org',
   'livertox.nih.gov',
   'efsa.europa.eu',
+  'dergipark.org.tr',
   'offline-cds.local'
 ] as const;
 

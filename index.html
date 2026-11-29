@@ -2912,12 +2912,19 @@
                             </div>
 
                             <div id="panel-supplement-picker" class="hidden rounded-lg border border-slate-700/80 bg-slate-950/75 p-2.5 space-y-2">
-                                <div class="flex flex-wrap items-center gap-1 text-[0.6875rem]" id="supplement-category-tabs" role="tablist" aria-label="Takviye Kategorileri">
-                                    <button type="button" data-supp-cat="all" class="supplement-cat-btn px-2 py-1 rounded border bg-teal-950/80 text-teal-200 border-teal-500/70 font-semibold transition-colors">Tümü</button>
-                                    <button type="button" data-supp-cat="vitamin_mineral" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Vitamin &amp; Mineral</button>
-                                    <button type="button" data-supp-cat="supplement_pill" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Takviye Hapı</button>
-                                    <button type="button" data-supp-cat="herbal_tea" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Bitki Çayı &amp; Bitkisel</button>
+                                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[0.6875rem]">
+                                    <div class="flex flex-wrap items-center gap-1" id="supplement-category-tabs" role="tablist" aria-label="Takviye Kategorileri">
+                                        <button type="button" data-supp-cat="all" class="supplement-cat-btn px-2 py-1 rounded border bg-teal-950/80 text-teal-200 border-teal-500/70 font-semibold transition-colors">Tümü</button>
+                                        <button type="button" data-supp-cat="vitamin_mineral" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Vitamin &amp; Mineral</button>
+                                        <button type="button" data-supp-cat="supplement_pill" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Takviye Hapı</button>
+                                        <button type="button" data-supp-cat="herbal_tea" class="supplement-cat-btn px-2 py-1 rounded border bg-slate-900/80 text-slate-300 border-slate-700 hover:text-white transition-colors">Bitki Çayı &amp; Bitkisel</button>
+                                    </div>
+                                    <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-orange-700/60 bg-orange-950/30 text-orange-200 cursor-pointer select-none">
+                                        <input type="checkbox" id="chk-supplement-perioperative" class="rounded border-orange-500/70 bg-slate-900 text-orange-500 focus:ring-orange-400">
+                                        <span>Elektif Cerrahi Planı (Pre-Op)</span>
+                                    </label>
                                 </div>
+                                <div id="container-turkish-mixture-presets" class="flex flex-wrap items-center gap-1 text-[0.6875rem] empty:hidden"></div>
                                 <div class="relative flex items-center">
                                     <input
                                         type="text"

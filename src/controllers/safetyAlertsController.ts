@@ -44,6 +44,7 @@ import {
     searchSupplementCatalog,
     getSupplementByIdSync,
     getDefaultFormulation,
+    getTurkishMixturePresetsSync,
     renderSupplementAlertsHTML,
     SUPPLEMENT_CATEGORY_LABELS_TR
 } from '../engines/supplementInteractionEngine';
@@ -197,7 +198,9 @@ export function updateSafetyAlertsCard(ageData: PatientAgeResult): void {
             childPughScore: cpState?.score ?? null,
             meldScore: meldState?.score ?? null,
             recentDiscontinuedDrugs: appState.safetyPrescription.recentDiscontinuedDrugs || [],
-            selectedSupplements
+            selectedSupplements,
+            isPerioperativeElective: Boolean(appState.safetyPrescription.isPerioperativeElective || appState.surgery?.asaPs),
+            diagnosis: getEl<HTMLInputElement>('input-print-diagnosis')?.value || undefined
         });
 
         const interactionsRes = unified.interactions;
@@ -1034,7 +1037,10 @@ export function resetDrugSearchUi(): void {
     }
     appState.safetyPrescription.selectedSupplements = [];
     appState.safetyPrescription.supplementSafety = null;
+    appState.safetyPrescription.isPerioperativeElective = false;
     currentSupplementCategory = 'all';
+    const chkSuppPeriop = getEl<HTMLInputElement>('chk-supplement-perioperative');
+    if (chkSuppPeriop) chkSuppPeriop.checked = false;
     const suppPanel = getEl('panel-supplement-picker');
     if (suppPanel) suppPanel.classList.add('hidden');
     const suppToggle = getEl('btn-toggle-supplement-picker');
@@ -1468,10 +1474,75 @@ export function initDrugSearch(onUpdateTabs: () => void): void {
         }).join('');
     };
 
+    const renderTurkishMixturePresets = (): void => {
+        const presetBox = getEl('container-turkish-mixture-presets');
+        if (!presetBox) return;
+        if (!isSupplementCatalogReady()) {
+            presetBox.innerHTML = '';
+            return;
+        }
+        const presets = getTurkishMixturePresetsSync();
+        if (presets.length === 0) {
+            presetBox.innerHTML = '';
+            return;
+        }
+        presetBox.innerHTML =
+            '<span class="text-[0.625rem] uppercase tracking-wider font-semibold text-fuchsia-300/90 mr-0.5">Hazır Aktar Karışımı:</span>' +
+            presets.map(pr => `
+                <button
+                    type="button"
+                    class="btn-apply-mixture-preset btn-compact px-1.5 py-0.5 rounded border border-fuchsia-700/60 bg-fuchsia-950/35 hover:bg-fuchsia-900/60 text-fuchsia-200 transition-colors"
+                    data-preset-id="${escapeHtml(pr.id)}"
+                    title="${escapeHtml(pr.short_desc_tr)}"
+                >+ ${escapeHtml(pr.name_tr)}</button>
+            `).join('');
+    };
+
     const btnToggleSupp = getEl('btn-toggle-supplement-picker');
     const panelSupp = getEl('panel-supplement-picker');
     const inpSuppSearch = getEl<HTMLInputElement>('input-supplement-search');
     const btnClearSuppSearch = getEl('btn-clear-supplement-search');
+    const chkSuppPeriop = getEl<HTMLInputElement>('chk-supplement-perioperative');
+    const presetContainer = getEl('container-turkish-mixture-presets');
+
+    if (chkSuppPeriop) {
+        chkSuppPeriop.addEventListener('change', () => {
+            appState.safetyPrescription.isPerioperativeElective = chkSuppPeriop.checked;
+            onTabsUpdateCallback();
+        });
+    }
+
+    if (presetContainer) {
+        presetContainer.addEventListener('click', (e: MouseEvent) => {
+            const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.btn-apply-mixture-preset');
+            if (!btn) return;
+            const presetId = btn.dataset.presetId || '';
+            const preset = getTurkishMixturePresetsSync().find(p => p.id === presetId);
+            if (!preset) return;
+            const list = appState.safetyPrescription.selectedSupplements || [];
+            for (const comp of preset.component_ids) {
+                const item = getSupplementByIdSync(comp.id);
+                if (!item) continue;
+                const defForm = getDefaultFormulation(item);
+                const formCode = comp.formulation || defForm?.code;
+                const formLabel = item.formulations?.find(f => f.code === formCode)?.label_tr || defForm?.label_tr;
+                const existingIdx = list.findIndex(x => x.id === item.id);
+                const entry = {
+                    id: item.id,
+                    nameTr: item.name_tr,
+                    category: item.category,
+                    formulation: formCode,
+                    formulationLabelTr: formLabel
+                };
+                if (existingIdx >= 0) list[existingIdx] = entry;
+                else list.push(entry);
+            }
+            appState.safetyPrescription.selectedSupplements = list;
+            renderSelectedSupplementChips();
+            renderSupplementPickerList();
+            onTabsUpdateCallback();
+        });
+    }
 
     if (btnToggleSupp && panelSupp) {
         btnToggleSupp.addEventListener('click', async () => {
@@ -1480,9 +1551,11 @@ export function initDrugSearch(onUpdateTabs: () => void): void {
             btnToggleSupp.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
             if (willOpen) {
                 renderSupplementPickerList();
+                renderTurkishMixturePresets();
                 if (!isSupplementCatalogReady()) {
                     await ensureSupplementCatalogReady();
                     renderSupplementPickerList();
+                    renderTurkishMixturePresets();
                 }
                 inpSuppSearch?.focus();
             }

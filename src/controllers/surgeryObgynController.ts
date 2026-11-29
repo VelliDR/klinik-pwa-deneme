@@ -17,6 +17,10 @@
  */
 
 import { appState } from '../state';
+import {
+    evaluateSupplementInteractions,
+    isSupplementCatalogReady
+} from '../engines/supplementInteractionEngine';
 import type { PatientAgeResult } from './biometryController';
 import { renderClinicalCardResult } from './biometryController';
 import {
@@ -565,6 +569,18 @@ export function updateSurgeryObgynCard(ageData: PatientAgeResult): void {
             ];
             if (asaVal.autoSuggestionTriggers.length > 0) {
                 recs.push(`Hasta Profili Notu: ${asaVal.autoSuggestionTriggers.join('; ')}`);
+            }
+            const selSupps = appState.safetyPrescription.selectedSupplements || [];
+            if (selSupps.length > 0 && isSupplementCatalogReady()) {
+                const periopEval = evaluateSupplementInteractions([], selSupps, { isPerioperativeElective: true });
+                if (periopEval.perioperativeGuidance.length > 0) {
+                    const summaryItems = periopEval.perioperativeGuidance.map(p =>
+                        p.taperingRequired
+                            ? `${p.supplementNameTr.split('(')[0].trim()} [ANİDEN KESMEYİN · Kademeli Azalt]`
+                            : `${p.supplementNameTr.split('(')[0].trim()} (≥${p.stopDaysBeforeSurgery}g önce kes)`
+                    );
+                    recs.push(`Pre-Op Bitkisel/Takviye Kesimi (ASA/SPAQI 2021): ${summaryItems.join(' | ')}`);
+                }
             }
             renderClinicalCardResult(asaOutEl, {
                 title: `ASA Fiziksel Durum: ${asaVal.formattedCode}`,

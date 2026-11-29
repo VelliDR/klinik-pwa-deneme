@@ -304,6 +304,14 @@ export interface AppState {
     selectedSafetyDrugs: SelectedDrugItem[];
     selectedSupplements?: SelectedSupplementItem[];
     supplementSafety?: unknown;
+    isPerioperativeElective?: boolean;
+    herbalContextFlags?: {
+      asthmaAtopy?: boolean;
+      biliaryObstruction?: boolean;
+      epilepsyHistory?: boolean;
+      hormoneSensitiveCancer?: boolean;
+      g6pdDeficiency?: boolean;
+    };
     recentDiscontinuedDrugs?: Array<{
       canonicalKey: string;
       displayNameTr?: string;

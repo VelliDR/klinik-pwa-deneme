@@ -6,8 +6,12 @@ import {
   searchSupplementCatalog,
   evaluateSupplementInteractions,
   renderSupplementAlertsHTML,
-  getSupplementByIdSync
+  getSupplementByIdSync,
+  getTurkishMixturePresetsSync,
+  resolveSupplementId
 } from '../src/engines/supplementInteractionEngine';
+import { translateFoodEntry } from '../src/engines/ddiMatrixEngine';
+import { DISCONTINUED_LOOKBACK_PRESETS } from '../src/engines/advancedPharmacologyEngine';
 import {
   evaluateUnifiedPrescriptionSafety,
   renderQuickSafetySummaryHTML,
@@ -26,14 +30,16 @@ console.log('--- TESTING SUPPLEMENT, VITAMIN & HERBAL TEA INTERACTION MODULE (HD
 // 1. Catalog Loading, Size Budget & Schema Integrity (Anti-Hallucination Gate)
 const rawBuf = fs.readFileSync('public/data/supplement_interactions_tr.json');
 const gzBuf = zlib.gzipSync(rawBuf);
-assert.ok(rawBuf.length < 300 * 1024, `Raw supplement catalog should be <300KB (Found: ${(rawBuf.length / 1024).toFixed(1)}KB)`);
-assert.ok(gzBuf.length < 70 * 1024, `GZIP supplement catalog should be <70KB (Found: ${(gzBuf.length / 1024).toFixed(1)}KB)`);
+assert.ok(rawBuf.length < 380 * 1024, `Raw supplement catalog should be <380KB (Found: ${(rawBuf.length / 1024).toFixed(1)}KB)`);
+assert.ok(gzBuf.length < 95 * 1024, `GZIP supplement catalog should be <95KB (Found: ${(gzBuf.length / 1024).toFixed(1)}KB)`);
 
 const catalog = await ensureSupplementCatalogReady();
 assert.ok(catalog, 'Supplement catalog must load cleanly in Node/offline mode');
-assert.ok(catalog.supplements.length >= 40, `Expected >=40 Turkish-focused supplements (Found: ${catalog.supplements.length})`);
-assert.ok(catalog.rules.length >= 60, `Expected >=60 verified interaction rules (Found: ${catalog.rules.length})`);
+assert.ok(catalog.supplements.length >= 75, `Expected >=75 Turkish-focused supplements (Found: ${catalog.supplements.length})`);
+assert.ok(catalog.rules.length >= 110, `Expected >=110 verified interaction rules (Found: ${catalog.rules.length})`);
 assert.strictEqual(catalog.review_status, 'author_draft_unreviewed', 'Catalog must transparently mark author_draft_unreviewed');
+assert.ok(catalog.sources_registry && Object.keys(catalog.sources_registry).length >= 180, 'Normalized sources_registry must contain >=180 unique verified sources');
+assert.ok(getTurkishMixturePresetsSync().length >= 6, 'Expected >=6 Turkish aktar mixture presets');
 
 const suppIds = new Set(catalog.supplements.map(s => s.id));
 assert.strictEqual(suppIds.size, catalog.supplements.length, 'All supplement IDs must be unique');
@@ -62,12 +68,37 @@ const allRulesForGate = [
   ...catalog.rules.map(r => ({ ...r, _isStacking: false as const })),
   ...(catalog.stacking_rules || []).map(sr => ({ ...sr, supplement_ids: [...(sr.group_a_ids || []), ...(sr.group_b_ids || []), ...(sr.pool_ids || []), ...(sr.trigger_ids || [])], _isStacking: true as const }))
 ];
-assert.ok((catalog.stacking_rules || []).length >= 18, `Expected >=18 stacking/SSI rules (Found: ${(catalog.stacking_rules || []).length})`);
+assert.ok((catalog.stacking_rules || []).length >= 25, `Expected >=25 stacking/SSI rules (Found: ${(catalog.stacking_rules || []).length})`);
+
+// LiverTox Score Integrity Gate & Turkish Typo Gate
+const expectedLivertox: Record<string, string | null> = {
+  vit_a: 'A',
+  green_tea: 'A',
+  turmeric: 'A',
+  teucrium_polium: 'A',
+  red_yeast_rice: 'B',
+  ashwagandha: 'B',
+  valerian: 'C',
+  senna: 'D',
+  cassia_cinnamon: 'D',
+  glucosamine: 'D',
+  st_johns_wort: 'E',
+  tribulus: 'E',
+  pelargonium: null
+};
+for (const [sid, expScore] of Object.entries(expectedLivertox)) {
+  const item = getSupplementByIdSync(sid);
+  assert.ok(item, `Missing catalog item for LiverTox check: ${sid}`);
+  assert.strictEqual(item.livertox_score ?? null, expScore, `LiverTox score mismatch for ${sid}`);
+}
+
+const BANNED_TR_TYPOS = /\banaflaksi\b|\bajöen\b|\btuyon\b|öncesi\s*\(?\s*en\s+az\s+[\d–-]+\s+gün\s+önce|\balıcı\s+kes/i;
 
 for (const r of allRulesForGate) {
   assert.ok(r.summary_tr.length > 10 && r.summary_tr.length <= 140, `${r.rule_id} summary_tr must be <=140 chars (found ${r.summary_tr.length})`);
   assert.ok(!BANNED_BOILERPLATE.test(r.primary_directive_tr), `${r.rule_id} must not use vague boilerplate`);
   assert.ok(!BANNED_BOILERPLATE.test(r.summary_tr), `${r.rule_id} summary must not use vague boilerplate`);
+  assert.ok(!BANNED_TR_TYPOS.test(`${r.summary_tr} ${r.mechanism_tr} ${r.primary_directive_tr} ${r.onset_washout_tr}`), `${r.rule_id} failed Turkish typo/grammar lint`);
   for (const sid of r.supplement_ids) {
     assert.ok(suppIds.has(sid), `${r.rule_id} references unknown supplement_id "${sid}"`);
   }
@@ -336,5 +367,180 @@ const mildTeas = evaluateSupplementInteractions([], [
 ]);
 assert.strictEqual(mildTeas.alerts.length, 0, 'Normal green tea infusion + culinary turmeric tea must NOT fire concentrated-extract HDS-DILI X');
 
-console.log(`✓ Cumulative stacking & SSI suite passed (All 44 -> ${all44Eval.alerts.length} alerts [X:${all44Eval.alerts.filter(a=>a.actionTier==='X').length}, D:${all44Eval.alerts.filter(a=>a.actionTier==='D').length}, C:${all44Eval.alerts.filter(a=>a.actionTier==='C').length}], 0 false alarms on mild teas)!`);
+// 6. PHASE 0–4 TURKISH HERBAL, TOXICOLOGY, FORMULATION, MIXTURE & PERIOPERATIVE REGRESSION SUITE
+// 6a. Zero-Noise even when perioperative flag is ON with 0 supplements selected
+const periopZeroNoise = evaluateUnifiedPrescriptionSafety(
+  [{ brand: 'COUMADIN 5 MG', generic: 'Varfarin', atcCode: 'B01AA03', route: 'ORAL' }],
+  { isPerioperativeElective: true, selectedSupplements: [] }
+);
+assert.strictEqual(periopZeroNoise.supplementSafety.alerts.length, 0);
+assert.strictEqual(periopZeroNoise.supplementSafety.perioperativeGuidance.length, 0);
+assert.strictEqual(renderSupplementAlertsHTML(periopZeroNoise.supplementSafety), '');
+
+// 6b. WHO 2021–2023 ATC Reclassification Fixes (Sirolimus L04AH01, Palbociclib L01EF01, Tamoxifen L02BA01, Pregabalin N02BF02, Bortezomib L01XG01)
+const sjwSirolimus = evaluateSupplementInteractions(
+  [{ brand: 'RAPAMUNE 1 MG', generic: 'Sirolimus', atcCode: 'L04AH01', route: 'ORAL' }],
+  [{ id: 'st_johns_wort', nameTr: 'Sarı Kantaron', category: 'herbal_tea', formulation: 'active_extract_or_tea' }]
+);
+assert.ok(sjwSirolimus.alerts.some(a => a.ruleId === 'SUP_HDI_001' && a.actionTier === 'X'), 'SJW + Sirolimus (L04AH01) must trigger Tier X');
+
+const sjwPalbo = evaluateSupplementInteractions(
+  [{ brand: 'IBRANCE 125 MG', generic: 'Palbosiklib', atcCode: 'L01EF01', route: 'ORAL' }],
+  [{ id: 'st_johns_wort', nameTr: 'Sarı Kantaron', category: 'herbal_tea', formulation: 'active_extract_or_tea' }]
+);
+assert.ok(sjwPalbo.alerts.some(a => a.ruleId === 'SUP_HDI_001' && a.actionTier === 'X'), 'SJW + Palbociclib (L01EF01) must trigger Tier X');
+
+const valerianPregabalin = evaluateSupplementInteractions(
+  [{ brand: 'LYRICA 75 MG', generic: 'Pregabalin', atcCode: 'N02BF02', route: 'ORAL' }],
+  [{ id: 'valerian', nameTr: 'Kediotu', category: 'herbal_tea' }]
+);
+assert.ok(valerianPregabalin.alerts.some(a => a.ruleId === 'SUP_HDI_025' && a.actionTier === 'C'), 'Valerian + Pregabalin (WHO 2023 N02BF02) must trigger SUP_HDI_025');
+
+const greenTeaBortezomib = evaluateSupplementInteractions(
+  [{ brand: 'VELCADE 3.5 MG', generic: 'Bortezomib', atcCode: 'L01XG01', route: 'IV' }],
+  [{ id: 'green_tea', nameTr: 'Yeşil Çay', category: 'herbal_tea', formulation: 'tea_infusion' }]
+);
+assert.ok(greenTeaBortezomib.alerts.some(a => a.ruleId === 'SUP_HDI_067' && a.actionTier === 'X'), 'Green tea + Bortezomib must trigger dedicated Tier X');
+
+const turmericTamoxifen = evaluateSupplementInteractions(
+  [{ brand: 'NOLVADEX 10 MG', generic: 'Tamoksifen', atcCode: 'L02BA01', route: 'ORAL' }],
+  [{ id: 'turmeric', nameTr: 'Zerdeçal', category: 'herbal_tea', formulation: 'piperine_extract' }]
+);
+assert.ok(turmericTamoxifen.alerts.some(a => a.ruleId === 'SUP_HDI_052' && a.actionTier === 'D'), 'Curcumin+piperine + Tamoxifen (L02BA01) must trigger Tier D');
+
+const turmericRibociclib = evaluateSupplementInteractions(
+  [{ brand: 'KISQALI 200 MG', generic: 'Ribosiklib', atcCode: 'L01EF02', route: 'ORAL' }],
+  [{ id: 'turmeric', nameTr: 'Zerdeçal', category: 'herbal_tea', formulation: 'piperine_extract' }]
+);
+assert.ok(turmericRibociclib.alerts.some(a => a.ruleId === 'SUP_HDI_082' && a.actionTier === 'D'), 'Hepatotoxic herbal + CDK4/6 (L01EF02) must trigger Tier D');
+
+// 6c. Formulation & Species Negative Controls (Topical SJW Oil, Ceylon Cinnamon, Anatolian Sage, Pomegranate, Silexan)
+const sjwTopicalWarfarin = evaluateSupplementInteractions(
+  [{ brand: 'COUMADIN 5 MG', generic: 'Varfarin', atcCode: 'B01AA03', route: 'ORAL' }],
+  [{ id: 'st_johns_wort', nameTr: 'Sarı Kantaron', category: 'herbal_tea', formulation: 'topical_oil' }]
+);
+assert.ok(!sjwTopicalWarfarin.alerts.some(a => a.actionTier === 'X'), 'Topical Hyperici oleum must NOT trigger Tier X CYP3A4 Hard Stop');
+assert.ok(sjwTopicalWarfarin.alerts.some(a => a.ruleId === 'SUP_HDI_069' && a.actionTier === 'B'), 'Topical Hyperici oleum must return safe Tier B differentiation');
+
+const ceylonInsulin = evaluateSupplementInteractions(
+  [{ brand: 'LANTUS', generic: 'İnsülin glarjin', atcCode: 'A10AE04', route: 'SC' }],
+  [{ id: 'cassia_cinnamon', nameTr: 'Tarçın', category: 'herbal_tea', formulation: 'ceylon_or_culinary' }]
+);
+assert.strictEqual(ceylonInsulin.alerts.length, 0, 'Culinary Ceylon cinnamon must NOT trigger concentrated Cassia hypoglycemia rule');
+
+const anatolianSageEpilepsy = evaluateSupplementInteractions(
+  [],
+  [{ id: 'sage', nameTr: 'Adaçayı', category: 'herbal_tea', formulation: 'salvia_fruticosa' }],
+  { hasEpilepsyHistory: true }
+);
+assert.strictEqual(anatolianSageEpilepsy.alerts.length, 0, 'Low-thujone Anatolian sage (S. fruticosa) must NOT fire high-thujone S. officinalis epilepsy alert');
+
+const medicinalSageEpilepsy = evaluateSupplementInteractions(
+  [],
+  [{ id: 'sage', nameTr: 'Adaçayı', category: 'herbal_tea', formulation: 'salvia_officinalis' }],
+  { hasEpilepsyHistory: true }
+);
+assert.ok(medicinalSageEpilepsy.alerts.some(a => a.ruleId === 'SUP_HDI_093' && a.actionTier === 'D'));
+
+assert.strictEqual(translateFoodEntry('pomegranates').category, 'other', 'Pomegranate must not be classified as citrus in ddiMatrixEngine');
+assert.ok(!translateFoodEntry('pomegranates').shortGuidanceTr.includes('Greyfurta benzer'), 'Pomegranate must not claim grapefruit-like CYP3A4 inhibition');
+assert.ok(DISCONTINUED_LOOKBACK_PRESETS.some(p => p.canonicalKey === 'st_johns_wort'), 'DISCONTINUED_LOOKBACK_PRESETS must include st_johns_wort');
+
+// 6d. Turkish Emergency Toxicology, Adulteration & Clinical PK Rules
+const harmalaSsri = evaluateSupplementInteractions(
+  [{ brand: 'LUSTRAL 50 MG', generic: 'Sertralin', atcCode: 'N06AB06', route: 'ORAL' }],
+  [{ id: 'peganum_harmala', nameTr: 'Üzerlik Tohumu', category: 'herbal_tea' }]
+);
+assert.ok(harmalaSsri.alerts.some(a => a.ruleId === 'SUP_HDI_070' && a.actionTier === 'X'));
+assert.ok(harmalaSsri.alerts.some(a => a.ruleId === 'SUP_HDI_072' && a.actionTier === 'X'));
+
+const ecballiumSolo = evaluateSupplementInteractions([], [{ id: 'ecballium_elaterium', nameTr: 'Acı Kavun', category: 'herbal_tea' }]);
+assert.ok(ecballiumSolo.alerts.some(a => a.ruleId === 'SUP_HDI_073' && a.actionTier === 'X'));
+
+const teucriumSolo = evaluateSupplementInteractions([], [{ id: 'teucrium_polium', nameTr: 'Acı Yavşan', category: 'herbal_tea' }]);
+assert.ok(teucriumSolo.alerts.some(a => a.ruleId === 'SUP_HDI_074' && a.actionTier === 'X'));
+
+const epimediumNitrate = evaluateSupplementInteractions(
+  [{ brand: 'MONOKET 20 MG', generic: 'İzosorbid mononitrat', atcCode: 'C01DA14', route: 'ORAL' }],
+  [{ id: 'epimedium_paste', nameTr: 'Epimedium Macunu', category: 'supplement_pill' }]
+);
+assert.ok(epimediumNitrate.alerts.some(a => a.ruleId === 'SUP_HDI_075' && a.actionTier === 'X'));
+assert.ok(epimediumNitrate.advisoryNotes.some(n => n.kind === 'ADULTERATION'));
+
+const piperineCbz = evaluateSupplementInteractions(
+  [{ brand: 'TEGRETOL 200 MG', generic: 'Karbamazepin', atcCode: 'N03AF01', route: 'ORAL' }],
+  [{ id: 'piperine_black_pepper', nameTr: 'Piperin', category: 'supplement_pill', formulation: 'isolated_piperine' }]
+);
+assert.ok(piperineCbz.alerts.some(a => a.ruleId === 'SUP_HDI_078' && a.actionTier === 'D'));
+
+const hawthornDigoxin = evaluateSupplementInteractions(
+  [{ brand: 'DIGOXIN 0.25 MG', generic: 'Digoksin', atcCode: 'C01AA05', route: 'ORAL' }],
+  [{ id: 'hawthorn', nameTr: 'Alıç', category: 'herbal_tea' }]
+);
+assert.ok(hawthornDigoxin.alerts.some(a => a.ruleId === 'SUP_HDI_083' && a.actionTier === 'D'), 'Hawthorn + Digoxin must trigger polyclonal lab interference alert');
+
+const rosemaryIron = evaluateSupplementInteractions(
+  [{ brand: 'FERRO SANOL', generic: 'Demir II', atcCode: 'B03AA01', route: 'ORAL' }],
+  [{ id: 'rosemary', nameTr: 'Biberiye', category: 'herbal_tea' }]
+);
+assert.ok(rosemaryIron.alerts.some(a => a.ruleId === 'SUP_HDI_094' && a.summaryTr.includes('%7,5→%6,4')), 'Rosemary iron rule must use corrected Samman 2001 figure (7.5%->6.4%)');
+
+const psylliumMorphine = evaluateSupplementInteractions(
+  [{ brand: 'MST CONTINUS', generic: 'Morfin', atcCode: 'N02AA01', route: 'ORAL' }],
+  [{ id: 'psyllium', nameTr: 'Psyllium', category: 'herbal_tea' }]
+);
+assert.ok(psylliumMorphine.alerts.some(a => a.ruleId === 'SUP_HDI_110' && a.actionTier === 'X'));
+
+const royalJellyAsthma = evaluateUnifiedPrescriptionSafety(
+  [],
+  { diagnosis: 'Bronşiyal astım', selectedSupplements: [{ id: 'royal_jelly_pollen', nameTr: 'Arı Sütü', category: 'supplement_pill' }] }
+);
+assert.ok(royalJellyAsthma.supplementSafety.alerts.some(a => a.ruleId === 'SUP_HDI_112' && a.actionTier === 'X'));
+
+const artichokeBiliary = evaluateUnifiedPrescriptionSafety(
+  [],
+  { diagnosis: 'Akut kolesistit safra taşı', selectedSupplements: [{ id: 'artichoke', nameTr: 'Enginar', category: 'herbal_tea' }] }
+);
+assert.ok(artichokeBiliary.supplementSafety.alerts.some(a => a.ruleId === 'SUP_HDI_092' && a.actionTier === 'X'));
+
+// 6e. Turkish Herb-Herb Matrix Rules, Legacy Alias Compatibility & Perioperative Valerian Tapering Exception
+const sjwTeucriumBioact = evaluateSupplementInteractions([], [
+  { id: 'st_johns_wort', nameTr: 'Sarı Kantaron', category: 'herbal_tea', formulation: 'active_extract_or_tea' },
+  { id: 'teucrium_polium', nameTr: 'Acı Yavşan', category: 'herbal_tea' }
+]);
+assert.ok(sjwTeucriumBioact.alerts.some(a => a.ruleId === 'SUP_STACK_020' && a.actionTier === 'X'), 'SJW + Teucrium must trigger CYP3A4 bioactivation Tier X');
+
+const epimediumGrapefruit = evaluateSupplementInteractions([], [
+  { id: 'epimedium_paste', nameTr: 'Epimedium Macunu', category: 'supplement_pill' },
+  { id: 'grapefruit_seville_orange', nameTr: 'Greyfurt', category: 'herbal_tea', formulation: 'juice_or_fruit' }
+]);
+assert.ok(epimediumGrapefruit.alerts.some(a => a.ruleId === 'SUP_STACK_021' && a.actionTier === 'X'));
+
+assert.strictEqual(resolveSupplementId('chamomile_cranberry'), 'chamomile', 'Legacy ID chamomile_cranberry must resolve to chamomile');
+assert.strictEqual(resolveSupplementId('echinacea_elderberry'), 'echinacea', 'Legacy ID echinacea_elderberry must resolve to echinacea');
+
+const periopValerianGinkgo = evaluateSupplementInteractions(
+  [],
+  [
+    { id: 'valerian', nameTr: 'Kediotu', category: 'herbal_tea' },
+    { id: 'ginkgo', nameTr: 'Ginkgo', category: 'herbal_tea' }
+  ],
+  { isPerioperativeElective: true }
+);
+assert.ok(periopValerianGinkgo.alerts.some(a => a.ruleId === 'SUP_HDI_116' && a.actionTier === 'X'), 'Pre-op Valerian must fire tapering Hard Stop');
+assert.ok(periopValerianGinkgo.perioperativeGuidance.some(p => p.supplementId === 'valerian' && p.taperingRequired === true));
+assert.ok(periopValerianGinkgo.perioperativeGuidance.some(p => p.supplementId === 'ginkgo' && p.stopDaysBeforeSurgery === 14));
+assert.ok(renderSupplementAlertsHTML(periopValerianGinkgo).includes('ANİDEN KESMEYİN'));
+
+// 6f. Safe Low-Risk Turkish Reference Herbal Tea (Ihlamur)
+const lindenSafe = evaluateSupplementInteractions(
+  [{ brand: 'COUMADIN 5 MG', generic: 'Varfarin', atcCode: 'B01AA03', route: 'ORAL' }],
+  [{ id: 'linden', nameTr: 'Ihlamur', category: 'herbal_tea' }]
+);
+assert.strictEqual(lindenSafe.alerts.length, 0, 'Ihlamur must produce 0 drug interaction alerts');
+assert.strictEqual(lindenSafe.safeReferenceItems.length, 1);
+assert.ok(renderSupplementAlertsHTML(lindenSafe).includes('Düşük Riskli Türkiye Referans Bitki Çayı'));
+
+console.log(`✓ Cumulative stacking & SSI suite passed (All ${catalog.supplements.length} -> ${all44Eval.alerts.length} alerts [X:${all44Eval.alerts.filter(a=>a.actionTier==='X').length}, D:${all44Eval.alerts.filter(a=>a.actionTier==='D').length}, C:${all44Eval.alerts.filter(a=>a.actionTier==='C').length}], 0 false alarms on mild teas)!`);
+console.log('✓ Phase 0–4 Turkish herbal toxicology, WHO ATC, formulation negative controls, mixture matrices & perioperative tapering verified!');
 console.log('\n🎉 ALL SUPPLEMENT / VITAMIN / HERBAL TEA INTERACTION TESTS PASSED! 🎉\n');

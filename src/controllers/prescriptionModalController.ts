@@ -269,7 +269,8 @@ export function initPrescriptionModalController(onUpdateAllTabs?: () => void): v
         meldScore: meldState?.score ?? null,
         diagnosis: inputPrintDiagnosis?.value || undefined,
         recentDiscontinuedDrugs: appState.safetyPrescription.recentDiscontinuedDrugs || [],
-        selectedSupplements: appState.safetyPrescription.selectedSupplements || []
+        selectedSupplements: appState.safetyPrescription.selectedSupplements || [],
+        isPerioperativeElective: Boolean(appState.safetyPrescription.isPerioperativeElective || appState.surgery?.asaPs)
       }
     );
 

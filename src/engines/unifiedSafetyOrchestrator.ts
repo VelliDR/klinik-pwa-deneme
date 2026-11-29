@@ -95,6 +95,12 @@ export interface UnifiedSafetyContext {
   diagnosis?: string;
   recentDiscontinuedDrugs?: DiscontinuedDrugEntry[];
   selectedSupplements?: SelectedSupplementItem[];
+  isPerioperativeElective?: boolean;
+  hasAsthmaAtopy?: boolean;
+  hasBiliaryObstruction?: boolean;
+  hasEpilepsyHistory?: boolean;
+  hasHormoneSensitiveCancer?: boolean;
+  hasG6pdDeficiency?: boolean;
 }
 
 export interface EnrichedSafetyDrug {
@@ -390,6 +396,11 @@ export function evaluateUnifiedPrescriptionSafety(
   }
 
   // 5b. Takviye, Vitamin & Bitki Çayı Etkileşim Motoru (yalnızca seçili takviye varsa çalışır — 0 gürültü)
+  const diagLow = String(ctx.diagnosis || '').toLocaleLowerCase('tr-TR');
+  const hasHormoneTx = enrichedDrugs.some(d => {
+    const a = String(d.atcCode || '').toUpperCase();
+    return a.startsWith('L02BA') || a.startsWith('L02BG');
+  });
   const supplementSafety = evaluateSupplementInteractions(enrichedDrugs, ctx.selectedSupplements, {
     egfr: ctx.egfr ?? null,
     ageYears: ctx.ageYears ?? null,
@@ -398,7 +409,13 @@ export function evaluateUnifiedPrescriptionSafety(
     isPregnant,
     trimester,
     childPughClass: ctx.childPughClass ?? null,
-    existingTierRuleIds: ruleIds
+    existingTierRuleIds: ruleIds,
+    isPerioperativeElective: Boolean(ctx.isPerioperativeElective),
+    hasAsthmaAtopy: Boolean(ctx.hasAsthmaAtopy || /ast[ıi]m|atopi|anafilaksi/i.test(diagLow)),
+    hasBiliaryObstruction: Boolean(ctx.hasBiliaryObstruction || /safra\s*(ta[şs]|yol|t[ıi]kan)|kolesistit|kolanjit|koledok/i.test(diagLow)),
+    hasEpilepsyHistory: Boolean(ctx.hasEpilepsyHistory || /epilepsi|n[öo]bet|konv[üu]lziyon/i.test(diagLow)),
+    hasHormoneSensitiveCancer: Boolean(ctx.hasHormoneSensitiveCancer || hasHormoneTx || /meme\s*kanseri|endometrium|prostat\s*kanseri/i.test(diagLow)),
+    hasG6pdDeficiency: Boolean(ctx.hasG6pdDeficiency || /g6pd|favizm/i.test(diagLow))
   });
 
   // 6. Legacy kalkan çift-sayım bayrakları (gerçek interactionTierEngine ruleId'leriyle %100 hizalı)

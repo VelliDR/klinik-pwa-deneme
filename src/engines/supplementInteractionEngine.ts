@@ -32,6 +32,13 @@ export interface SupplementFormulationOption {
   is_default?: boolean;
 }
 
+export interface SupplementPerioperativeGuidance {
+  stop_days_before_surgery: number;
+  tapering_required?: boolean;
+  rationale_tr: string;
+  preop_labs?: string[];
+}
+
 export interface SupplementCatalogItem {
   id: string;
   category: SupplementCategory;
@@ -43,6 +50,11 @@ export interface SupplementCatalogItem {
   formulations?: SupplementFormulationOption[];
   livertox_score?: 'A' | 'B' | 'C' | 'D' | 'E' | null;
   sedation_burden?: number;
+  perioperative?: SupplementPerioperativeGuidance;
+  adulteration_alert_tr?: string;
+  botanical_confusion_tr?: string;
+  is_safe_reference?: boolean;
+  legacy_ids?: string[];
 }
 
 export interface SupplementMonitoringItem {
@@ -63,6 +75,28 @@ export interface SupplementSourceAssertion {
   note_tr: string;
 }
 
+export interface SupplementSourceRegistryEntry {
+  source_type: SupplementSourceType;
+  identifier: string;
+  effective_date: string;
+  url: string;
+  source_quote_verbatim: string;
+}
+
+export interface SupplementSourceRef {
+  ref: string;
+  section: string;
+  note_tr: string;
+}
+
+export interface TurkishHerbalMixturePreset {
+  id: string;
+  name_tr: string;
+  short_desc_tr: string;
+  component_ids: Array<{ id: string; formulation?: string }>;
+  adulteration_warning_tr?: string;
+}
+
 export type SupplementRouteScope = 'ORAL_ENTERAL_ONLY' | 'SYSTEMIC_ALL' | 'ANY_INCLUDING_LAB';
 
 export type SupplementSpecialContext =
@@ -73,12 +107,20 @@ export type SupplementSpecialContext =
   | 'CHILD_UNDER_4'
   | 'CIRRHOSIS_CHILD_PUGH'
   | 'CKD_EGFR_LT30'
-  | 'DEINDUCTION_14D';
+  | 'DEINDUCTION_14D'
+  | 'TOXIC_STANDALONE'
+  | 'PERIOPERATIVE_ELECTIVE'
+  | 'ASTHMA_ATOPY'
+  | 'BILIARY_OBSTRUCTION'
+  | 'EPILEPSY_HISTORY'
+  | 'HORMONE_SENSITIVE_CANCER'
+  | 'G6PD_DEFICIENCY';
 
 export interface SupplementInteractionRule {
   rule_id: string;
   supplement_ids: string[];
   applies_to_formulations?: string[];
+  required_formulations?: Record<string, string[]>;
   target_atc_prefixes?: string[];
   exclude_atc_prefixes?: string[];
   target_group_label_tr: string;
@@ -93,6 +135,7 @@ export interface SupplementInteractionRule {
   onset_washout_tr: string;
   monitoring: SupplementMonitoringItem[];
   source_assertions: SupplementSourceAssertion[];
+  source_refs?: SupplementSourceRef[];
 }
 
 export type SupplementStackingMatchMode =
@@ -121,6 +164,7 @@ export interface SupplementStackingRule {
   onset_washout_tr: string;
   monitoring: SupplementMonitoringItem[];
   source_assertions: SupplementSourceAssertion[];
+  source_refs?: SupplementSourceRef[];
 }
 
 export interface SupplementCatalogPayload {
@@ -129,8 +173,26 @@ export interface SupplementCatalogPayload {
   license: string;
   review_status: ReviewStatus;
   supplements: SupplementCatalogItem[];
+  sources_registry?: Record<string, SupplementSourceRegistryEntry>;
+  mixture_presets?: TurkishHerbalMixturePreset[];
   rules: SupplementInteractionRule[];
   stacking_rules?: SupplementStackingRule[];
+}
+
+export interface SupplementPerioperativeAlertItem {
+  supplementId: string;
+  supplementNameTr: string;
+  stopDaysBeforeSurgery: number;
+  taperingRequired: boolean;
+  rationaleTr: string;
+  preopLabs: string[];
+}
+
+export interface SupplementAdvisoryNote {
+  supplementId: string;
+  supplementNameTr: string;
+  kind: 'ADULTERATION' | 'BOTANICAL_CONFUSION';
+  textTr: string;
 }
 
 export interface SupplementAlertMatch {
@@ -173,6 +235,12 @@ export interface SupplementEvaluationContext {
   trimester?: number | null;
   childPughClass?: 'A' | 'B' | 'C' | null;
   existingTierRuleIds?: Set<string>;
+  isPerioperativeElective?: boolean;
+  hasAsthmaAtopy?: boolean;
+  hasBiliaryObstruction?: boolean;
+  hasEpilepsyHistory?: boolean;
+  hasHormoneSensitiveCancer?: boolean;
+  hasG6pdDeficiency?: boolean;
 }
 
 export interface SupplementDrugInput {
@@ -186,6 +254,9 @@ export interface SupplementEvaluationResult {
   selectedCount: number;
   alerts: SupplementAlertMatch[];
   duplications: SupplementDuplicationAlert[];
+  perioperativeGuidance: SupplementPerioperativeAlertItem[];
+  advisoryNotes: SupplementAdvisoryNote[];
+  safeReferenceItems: Array<{ id: string; nameTr: string }>;
   actionableCount: number;
   monitoringCount: number;
   hasCritical: boolean;
@@ -204,6 +275,7 @@ export const SUPPLEMENT_CATEGORY_LABELS_TR: Record<SupplementCategory, string> =
 let cachedCatalog: SupplementCatalogPayload | null = null;
 let catalogLoadingPromise: Promise<SupplementCatalogPayload | null> | null = null;
 const supplementById = new Map<string, SupplementCatalogItem>();
+const legacyIdToCanonical = new Map<string, string>();
 
 export function isSupplementCatalogReady(): boolean {
   return cachedCatalog !== null;
@@ -213,15 +285,58 @@ export function getSupplementCatalogSync(): SupplementCatalogPayload | null {
   return cachedCatalog;
 }
 
+export function getTurkishMixturePresetsSync(): TurkishHerbalMixturePreset[] {
+  return cachedCatalog?.mixture_presets || [];
+}
+
+export function resolveSupplementId(id: string): string {
+  return legacyIdToCanonical.get(id) || id;
+}
+
 export function getSupplementByIdSync(id: string): SupplementCatalogItem | null {
-  return supplementById.get(id) || null;
+  return supplementById.get(resolveSupplementId(id)) || null;
+}
+
+function hydrateRuleSources(
+  rule: { source_assertions?: SupplementSourceAssertion[]; source_refs?: SupplementSourceRef[] },
+  registry?: Record<string, SupplementSourceRegistryEntry>
+): void {
+  if (Array.isArray(rule.source_assertions) && rule.source_assertions.length > 0) return;
+  if (!Array.isArray(rule.source_refs) || !registry) {
+    rule.source_assertions = [];
+    return;
+  }
+  const hydrated: SupplementSourceAssertion[] = [];
+  for (const sr of rule.source_refs) {
+    const base = registry[sr.ref];
+    if (!base) continue;
+    hydrated.push({
+      source_type: base.source_type,
+      identifier: base.identifier,
+      effective_date: base.effective_date,
+      section: sr.section,
+      url: base.url,
+      source_quote_verbatim: base.source_quote_verbatim,
+      note_tr: sr.note_tr
+    });
+  }
+  rule.source_assertions = hydrated;
 }
 
 export function setSupplementCatalogCache(payload: SupplementCatalogPayload): void {
+  const reg = payload.sources_registry;
+  if (reg) {
+    for (const r of payload.rules || []) hydrateRuleSources(r, reg);
+    for (const sr of payload.stacking_rules || []) hydrateRuleSources(sr, reg);
+  }
   cachedCatalog = payload;
   supplementById.clear();
+  legacyIdToCanonical.clear();
   for (const item of payload.supplements || []) {
     supplementById.set(item.id, item);
+    for (const leg of item.legacy_ids || []) {
+      legacyIdToCanonical.set(leg, item.id);
+    }
   }
 }
 
@@ -386,6 +501,8 @@ function evaluateSpecialContext(
 ): boolean {
   switch (specialContext) {
     case 'STANDALONE_LAB':
+    case 'DEINDUCTION_14D':
+    case 'TOXIC_STANDALONE':
       return true;
     case 'PREGNANCY':
       return Boolean(ctx.isPregnant || (typeof ctx.trimester === 'number' && ctx.trimester > 0));
@@ -399,8 +516,18 @@ function evaluateSpecialContext(
       return Boolean(ctx.childPughClass);
     case 'CKD_EGFR_LT30':
       return typeof ctx.egfr === 'number' && !Number.isNaN(ctx.egfr) && ctx.egfr < 30;
-    case 'DEINDUCTION_14D':
-      return true;
+    case 'PERIOPERATIVE_ELECTIVE':
+      return Boolean(ctx.isPerioperativeElective);
+    case 'ASTHMA_ATOPY':
+      return Boolean(ctx.hasAsthmaAtopy);
+    case 'BILIARY_OBSTRUCTION':
+      return Boolean(ctx.hasBiliaryObstruction);
+    case 'EPILEPSY_HISTORY':
+      return Boolean(ctx.hasEpilepsyHistory);
+    case 'HORMONE_SENSITIVE_CANCER':
+      return Boolean(ctx.hasHormoneSensitiveCancer);
+    case 'G6PD_DEFICIENCY':
+      return Boolean(ctx.hasG6pdDeficiency);
     default:
       return false;
   }
@@ -417,6 +544,9 @@ export function evaluateSupplementInteractions(
       selectedCount: 0,
       alerts: [],
       duplications: [],
+      perioperativeGuidance: [],
+      advisoryNotes: [],
+      safeReferenceItems: [],
       actionableCount: 0,
       monitoringCount: 0,
       hasCritical: false,
@@ -429,6 +559,9 @@ export function evaluateSupplementInteractions(
       selectedCount: selectedSupplements.length,
       alerts: [],
       duplications: [],
+      perioperativeGuidance: [],
+      advisoryNotes: [],
+      safeReferenceItems: [],
       actionableCount: 0,
       monitoringCount: 0,
       hasCritical: false,
@@ -439,12 +572,17 @@ export function evaluateSupplementInteractions(
   const drugs = Array.isArray(enrichedDrugs) ? enrichedDrugs : [];
   const alerts: SupplementAlertMatch[] = [];
   const duplications: SupplementDuplicationAlert[] = [];
+  const perioperativeGuidance: SupplementPerioperativeAlertItem[] = [];
+  const advisoryNotes: SupplementAdvisoryNote[] = [];
+  const safeReferenceItems: Array<{ id: string; nameTr: string }> = [];
   const seenRuleSuppKeys = new Set<string>();
   const explicitCoveredDupPairs = new Set<string>();
+  const seenSelectedIds = new Set<string>();
   let hasSedationContribution = false;
 
   for (const sel of selectedSupplements) {
-    const item = supplementById.get(sel.id);
+    const canonicalId = resolveSupplementId(sel.id);
+    const item = supplementById.get(canonicalId);
     if (!item) continue;
 
     if ((item.sedation_burden || 0) > 0) {
@@ -458,12 +596,59 @@ export function evaluateSupplementInteractions(
       item.formulations?.find(f => f.code === activeFormCode)?.label_tr ||
       defForm?.label_tr;
 
+    // Perioperatif kesim rehberi & tağşiş / tür karışıklığı / güvenli referans notları
+    if (!seenSelectedIds.has(item.id)) {
+      seenSelectedIds.add(item.id);
+      if (item.is_safe_reference) {
+        safeReferenceItems.push({ id: item.id, nameTr: item.name_tr });
+      }
+      if (item.adulteration_alert_tr) {
+        advisoryNotes.push({
+          supplementId: item.id,
+          supplementNameTr: item.name_tr,
+          kind: 'ADULTERATION',
+          textTr: item.adulteration_alert_tr
+        });
+      }
+      if (item.botanical_confusion_tr) {
+        advisoryNotes.push({
+          supplementId: item.id,
+          supplementNameTr: item.name_tr,
+          kind: 'BOTANICAL_CONFUSION',
+          textTr: item.botanical_confusion_tr
+        });
+      }
+      if (ctx.isPerioperativeElective && item.perioperative) {
+        const skipTopicalOrStopped =
+          activeFormCode === 'topical_oil' ||
+          activeFormCode === 'stopped_14d' ||
+          activeFormCode === 'ceylon_or_culinary' ||
+          activeFormCode === 'tea_spice';
+        if (!skipTopicalOrStopped) {
+          perioperativeGuidance.push({
+            supplementId: item.id,
+            supplementNameTr: item.name_tr,
+            stopDaysBeforeSurgery: item.perioperative.stop_days_before_surgery,
+            taperingRequired: Boolean(item.perioperative.tapering_required),
+            rationaleTr: item.perioperative.rationale_tr,
+            preopLabs: item.perioperative.preop_labs || []
+          });
+        }
+      }
+    }
+
     for (const rule of cachedCatalog.rules) {
       if (!rule.supplement_ids.includes(item.id)) continue;
 
-      // Formülasyon / doz filtresi (örn. çay vs. konsantre ekstrakt, yüksek doz vs. standart)
+      // Formülasyon / doz filtresi (örn. çay vs. konsantre ekstre, yüksek doz vs. standart)
       if (Array.isArray(rule.applies_to_formulations) && rule.applies_to_formulations.length > 0) {
         if (!activeFormCode || !rule.applies_to_formulations.includes(activeFormCode)) {
+          continue;
+        }
+      }
+      if (rule.required_formulations && Array.isArray(rule.required_formulations[item.id])) {
+        const allowed = rule.required_formulations[item.id];
+        if (allowed.length > 0 && (!activeFormCode || !allowed.includes(activeFormCode))) {
           continue;
         }
       }
@@ -572,7 +757,7 @@ export function evaluateSupplementInteractions(
   // 2. TAKVİYE ↔ TAKVİYE (SSI) VE KÜMÜLATİF YIĞILMA DEĞERLENDİRMESİ (İlaçsız dahi çalışır)
   const resolvedSelected = selectedSupplements
     .map(sel => {
-      const item = supplementById.get(sel.id);
+      const item = supplementById.get(resolveSupplementId(sel.id));
       if (!item) return null;
       const defForm = getDefaultFormulation(item);
       const activeFormCode = sel.formulation || defForm?.code;
@@ -688,6 +873,9 @@ export function evaluateSupplementInteractions(
     selectedCount: selectedSupplements.length,
     alerts,
     duplications,
+    perioperativeGuidance,
+    advisoryNotes,
+    safeReferenceItems,
     actionableCount: actionableAlerts.length + duplications.length,
     monitoringCount: monitoringAlerts.length,
     hasCritical: alerts.some(a => a.actionTier === 'X'),
@@ -724,7 +912,17 @@ const TIER_LABEL_TR: Record<ActionTier, string> = {
 };
 
 export function renderSupplementAlertsHTML(res?: SupplementEvaluationResult | null): string {
-  if (!res || (res.alerts.length === 0 && res.duplications.length === 0)) return '';
+  if (
+    !res ||
+    res.selectedCount === 0 ||
+    (res.alerts.length === 0 &&
+      res.duplications.length === 0 &&
+      (res.perioperativeGuidance?.length || 0) === 0 &&
+      (res.advisoryNotes?.length || 0) === 0 &&
+      (res.safeReferenceItems?.length || 0) === 0)
+  ) {
+    return '';
+  }
 
   const majorAlerts = res.alerts.filter(a => a.actionTier === 'X' || a.actionTier === 'D');
   const passiveAlerts = res.alerts.filter(a => a.actionTier === 'C' || a.actionTier === 'B');
@@ -846,5 +1044,52 @@ export function renderSupplementAlertsHTML(res?: SupplementEvaluationResult | nu
     `
     : '';
 
-  return [majorHtml, dupHtml, passiveHtml].filter(Boolean).join('');
+  const periopHtml = (res.perioperativeGuidance || []).length > 0
+    ? `
+      <div class="p-2.5 rounded-lg border bg-orange-950/50 border-orange-500/80 text-orange-100 text-xs space-y-1.5" data-periop-herbal="true">
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <div class="font-bold text-orange-200">Elektif Cerrahi Öncesi Bitkisel/Takviye Kesim Takvimi (ASA / SPAQI 2021 / PLASTIC-S 2026)</div>
+          <span class="px-1.5 py-0.5 rounded bg-orange-900/80 border border-orange-400/70 text-[0.625rem] font-mono">PRE-OP ${res.perioperativeGuidance.length} ÖĞE</span>
+        </div>
+        ${res.perioperativeGuidance.map(p => `
+          <div class="p-1.5 rounded bg-slate-950/60 border border-white/10 space-y-0.5 text-[0.75rem]">
+            <div class="font-semibold flex flex-wrap items-center gap-1.5">
+              <span>${escapeHtml(p.supplementNameTr)}</span>
+              ${p.taperingRequired
+                ? `<span class="px-1.5 py-0.5 rounded bg-rose-900/90 border border-rose-400 text-rose-100 text-[0.625rem] font-mono">ANİDEN KESMEYİN · KADEMELİ AZALTIN</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-amber-900/80 border border-amber-500/70 text-amber-100 text-[0.625rem] font-mono">≥${p.stopDaysBeforeSurgery} GÜN ÖNCE KES</span>`}
+            </div>
+            <div class="text-slate-200 leading-snug">${escapeHtml(p.rationaleTr)}</div>
+            ${p.preopLabs.length > 0 ? `<div class="text-[0.6875rem] text-cyan-300 font-mono">Pre-op Kontrol: ${escapeHtml(p.preopLabs.join(' • '))}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `
+    : '';
+
+  const advisoryHtml = (res.advisoryNotes || []).length > 0
+    ? `
+      <details class="rounded-lg border border-fuchsia-700/60 bg-fuchsia-950/25 overflow-hidden group" open>
+        <summary class="px-2.5 py-1.5 cursor-pointer select-none flex items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden text-fuchsia-200 font-semibold text-xs hover:bg-fuchsia-950/40">
+          <span>Tağşiş &amp; Botanik Tür Karışıklığı Güvenlik Notu (${res.advisoryNotes.length})</span>
+          <span class="text-fuchsia-300 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-2.5 pb-2 pt-1 border-t border-fuchsia-800/40 space-y-1 text-[0.75rem] text-fuchsia-100/95">
+          ${res.advisoryNotes.map(n => `
+            <div>• <span class="font-mono text-[0.625rem] px-1 py-0.5 rounded ${n.kind === 'ADULTERATION' ? 'bg-rose-900/80 text-rose-100' : 'bg-indigo-900/80 text-indigo-100'}">${n.kind === 'ADULTERATION' ? 'TAĞŞİŞ RİSKİ' : 'TÜR KARIŞIKLIĞI'}</span> <strong>${escapeHtml(n.supplementNameTr.split('(')[0].trim())}:</strong> ${escapeHtml(n.textTr)}</div>
+          `).join('')}
+        </div>
+      </details>
+    `
+    : '';
+
+  const safeRefHtml = (res.safeReferenceItems || []).length > 0 && res.alerts.length === 0 && res.duplications.length === 0
+    ? `
+      <div class="p-2 rounded-lg border bg-emerald-950/35 border-emerald-600/60 text-emerald-100 text-[0.75rem]">
+        <strong class="text-emerald-300">Düşük Riskli Türkiye Referans Bitki Çayı:</strong> ${escapeHtml(res.safeReferenceItems.map(x => x.nameTr.split('(')[0].trim()).join(', '))} için bilinen yüksek riskli CYP450/P-gp ilaç etkileşimi bulunmamaktadır (standart demleme tüketiminde güvenli referans).
+      </div>
+    `
+    : '';
+
+  return [majorHtml, periopHtml, dupHtml, advisoryHtml, passiveHtml, safeRefHtml].filter(Boolean).join('');
 }
