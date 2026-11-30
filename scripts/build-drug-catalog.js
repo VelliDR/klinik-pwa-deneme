@@ -424,6 +424,17 @@ const ekIzlemFetchedIso = getFileDateIso(path.join(etlRootDir, 'titck_ek_izlem.x
 const titckRuhsatFetchedIso = getFileDateIso(path.join(etlRootDir, 'titck_ruhsatli_ilaclar.xlsx'), masterMtimeIso);
 const titckLatestIso = [ekIzlemFetchedIso, titckRuhsatFetchedIso, masterMtimeIso].sort().pop() || masterMtimeIso;
 
+const MANIFEST_OUTPUT_FILE = path.join(ROOT_DIR, 'public', 'data', 'data_manifest.json');
+const MANIFEST_DIST_FILE = path.join(ROOT_DIR, 'dist', 'data', 'data_manifest.json');
+let existingManifest = {};
+try {
+  if (fs.existsSync(MANIFEST_OUTPUT_FILE)) {
+    existingManifest = JSON.parse(fs.readFileSync(MANIFEST_OUTPUT_FILE, 'utf8'));
+  }
+} catch {
+  existingManifest = {};
+}
+
 const dataManifest = {
   schemaVersion: 1,
   generatedAt: todayIso,
@@ -468,13 +479,14 @@ const dataManifest = {
     },
     ddi: {
       label: 'İlaç & Besin Etkileşim Matrisi + W3C PDDI-CDS',
-      snapshotDate: new Date().toISOString().slice(0, 10),
+      snapshotDate: existingManifest?.sources?.ddi?.snapshotDate || todayIso,
       recordCount: 81355,
-      pddiMonographCount: 3041,
+      pddiMonographCount: existingManifest?.sources?.ddi?.pddiMonographCount || 3045,
       staleAfterDays: 365,
       criticalAfterDays: 730,
-      sourceName: 'W3C PDDI-CDS (3.041 Kanıtlı TR Monograf: TİTCK KÜB, OpenFDA SPL, ANSM 2023, FDA CYP, ONC-15) + DDInter 2.0'
+      sourceName: existingManifest?.sources?.ddi?.sourceName || 'W3C PDDI-CDS (3.045 Kanıtlı TR Monograf: TİTCK KÜB, FDA SPL, ANSM 2023, FDA CYP, Hakemli Kılavuz/Çalışmalar) + DDInter 2.0'
     },
+    ...(existingManifest?.sources?.supplements ? { supplements: existingManifest.sources.supplements } : {}),
     vaccines: {
       label: 'Ulusal & Özel Bağışıklama Takvimi',
       snapshotDate: '2026-09-01',
@@ -483,12 +495,13 @@ const dataManifest = {
       criticalAfterDays: 730,
       sourceName: 'T.C. Sağlık Bakanlığı Genişletilmiş Bağışıklama Programı'
     }
-  }
+  },
+  ...(existingManifest?.offline_integrity_sha256
+    ? { offline_integrity_sha256: existingManifest.offline_integrity_sha256 }
+    : {})
 };
 
-const manifestJson = JSON.stringify(dataManifest, null, 2);
-const MANIFEST_OUTPUT_FILE = path.join(ROOT_DIR, 'public', 'data', 'data_manifest.json');
-const MANIFEST_DIST_FILE = path.join(ROOT_DIR, 'dist', 'data', 'data_manifest.json');
+const manifestJson = JSON.stringify(dataManifest, null, 2) + '\n';
 fs.writeFileSync(MANIFEST_OUTPUT_FILE, manifestJson, 'utf8');
 if (fs.existsSync(path.dirname(MANIFEST_DIST_FILE))) {
   fs.writeFileSync(MANIFEST_DIST_FILE, manifestJson, 'utf8');

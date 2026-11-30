@@ -14,7 +14,7 @@
    - Örnek vakalar ve test senaryoları yalnızca sentetik/anonimleştirilmiş değerler kullanmalıdır (bkz. `src/engines/syntheticCases.ts`).
 2. **Temiz-Oda (Clean-Room) Veri Politikası:**
    - Bu proje kapalı/ticari kaynakları (UpToDate/Lexidrug, BNF, Stockley's, Micromedex, DrugBank) ve yeniden dağıtımı yasaklı ham dökümleri (KEGG ham dump, CredibleMeds ham listesi vb.) **içermez**.
-   - İlaç, etkileşim (DDI), KÜB veya dozaj katkılarında yalnızca **resmi düzenleyici kaynaklara** (TİTCK KÜB/KT, SGK EK-4/A, OpenFDA/DailyMed SPL, FDA CYP Tablosu, ANSM 2023 arşivi, NLM RxNorm/LiverTox/LactMed) veya **hakemli açık klinik kılavuzlara** dayanınız.
+   - İlaç, etkileşim (DDI/HDI), KÜB veya dozaj katkılarında yalnızca **resmi düzenleyici kaynaklara** (TİTCK KÜB/KT, SGK EK-4/A, EMA HMPC/EPAR, EFSA, OpenFDA/DailyMed SPL, FDA CYP Tablosu, ANSM 2023 arşivi, NLM RxNorm/LiverTox/LactMed) veya **hakemli açık klinik kılavuz ve çalışmalara** (PubMed/Crossref DOI) dayanınız.
 3. **Üç Katmanlı Lisans Yapısı:**
    - **Yazılım Kodu (`src/`, `scripts/`, `tests/`, `index.html`):** [PolyForm Noncommercial License 1.0.0](LICENSE) (`PolyForm-Noncommercial-1.0.0`)
    - **Özgün Türkçe Klinik İçerik, PDDI Monografları ve Dokümantasyon:** [CC BY-NC-SA 4.0](LICENSE-CONTENT.md)
@@ -69,7 +69,7 @@ Her Pull Request öncesinde aşağıdaki komutların tamamının hatasız geçme
 # TypeScript tip denetimi
 npm run typecheck
 
-# 15 modüler test paketinin tamamı (motorlar, DDI, PWA, yönetişim, regresyon)
+# 17 modüler test paketinin tamamı (motorlar, DDI, PDDI kalite kapısı, HDI/SDI, PWA, yönetişim, regresyon)
 npm test
 
 # Üretim PWA derlemesi (dist/ çıktısı)
@@ -83,6 +83,9 @@ npm run test:ts
 
 # İlaç kataloğu, klinik master ve DDI matrisi PWA katmanlarını yeniden üret
 npm run data:build
+
+# Takviye, vitamin & Türk bitkisel kaynaklarını canlı API ve yerel KÜB ile doğrulayıp derle
+npm run data:supplements
 ```
 
 ---
@@ -97,8 +100,8 @@ npm run data:build
 | `src/db/` | İstemci taraflı katalog & PDF köprüsü (`titckIndexedDB.ts`) |
 | `src/utils/` | `domUtils.ts` (`escapeHtml`), `fontScaleManager.ts`, `themeManager.ts`, `quickSwitcher.ts`, `soapGenerator.ts`, `barcodeScanner.ts`, `prescriptionPrinter.ts` |
 | `src/styles/main.css` | Tailwind katmanı, Aydınlık/Karanlık tema kuralları ve `@media print` A4 yazdırma stili |
-| `public/data/` | Çalışma zamanı JSON varlıkları, `data_manifest.json` ve 14 adet `kub/kub_{A..V}.json` parçası |
-| `tests/` | 15 modüler doğrulama paketi (`npm test` ile çalıştırılır) |
+| `public/data/` | Çalışma zamanı JSON varlıkları (`medicines.json`, `pddi_monographs_tr.json`, `supplement_interactions_tr.json`), `data_manifest.json` ve 14 adet `kub/kub_{A..V}.json` parçası |
+| `tests/` | 17 modüler doğrulama paketi (`npm test` ile çalıştırılır) |
 
 ### Dikkat Edilmesi Gereken Mimari Kurallar
 - **Kılavuz Atfı Zorunluluğu:** Yeni veya güncellenmiş klinik modül kartları [`src/engines/guidelineRegistry.ts`](src/engines/guidelineRegistry.ts) içinde birincil kılavuz, yıl ve hakemli kaynakla eşleştirilmelidir.

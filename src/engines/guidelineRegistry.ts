@@ -159,9 +159,9 @@ export const MODULE_GUIDELINE_REGISTRY: Record<string, ModuleGuidelineMeta> = {
   'card-ilac': {
     cardId: 'card-ilac',
     moduleName: 'TİTCK İlaç Kataloğu, DDI & Akılcı Reçete',
-    primaryGuideline: 'TİTCK KÜB/SKRS • SGK EK-4/A • DDInter 2.0 • ACORN (JAMA 2023) • KDIGO Renal Dozlama',
+    primaryGuideline: 'TİTCK KÜB/SKRS • SGK EK-4/A • W3C PDDI-CDS • EMA HMPC/LiverTox • DDInter 2.0 • ACORN (JAMA 2023) • KDIGO',
     guidelineYear: '2023–2026',
-    primaryCitation: 'TİTCK / SGK Resmi Verileri; Xiong G et al. DDInter 2.0 (Nucleic Acids Res 2022); Qian ET ACORN Trial (JAMA 2023); FDA PLLR & LactMed'
+    primaryCitation: 'TİTCK / SGK Resmi Verileri; W3C PDDI-CDS; EMA HMPC & NIH LiverTox; SPAQI 2021; Xiong G et al. DDInter 2.0 (NAR 2022); Qian ET ACORN (JAMA 2023)'
   }
 };
 

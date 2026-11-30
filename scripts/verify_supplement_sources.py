@@ -1946,9 +1946,20 @@ def main():
     gz_kb = len(gzip.compress(out_str.encode("utf-8"))) / 1024.0
     sha = hashlib.sha256(out_str.encode("utf-8")).hexdigest()
 
-    # data_manifest.json SHA-256 güncelle
+    # data_manifest.json SHA-256 ve supplements anlık görüntüsünü güncelle
     with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         manifest = json.load(f)
+    manifest["generatedAt"] = catalog.get("verified_at", "2026-11-30")
+    manifest.setdefault("sources", {})["supplements"] = {
+        "label": "Takviye, Vitamin & Türk Bitkisel Etkileşim Kataloğu (HDI/SDI)",
+        "snapshotDate": catalog.get("verified_at", "2026-11-30"),
+        "recordCount": len(catalog["rules"]) + len(catalog["stacking_rules"]),
+        "supplementCount": len(catalog["supplements"]),
+        "sourceCount": len(catalog["sources_registry"]),
+        "staleAfterDays": 365,
+        "criticalAfterDays": 730,
+        "sourceName": "EMA HMPC/EPAR, PubMed/Crossref DOI, NIH LiverTox, OpenFDA SPL, TİTCK KÜB, ANSM 2023",
+    }
     manifest.setdefault("offline_integrity_sha256", {})["supplement_interactions_tr"] = sha
     with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)

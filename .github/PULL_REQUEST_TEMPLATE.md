@@ -32,6 +32,6 @@
 Lütfen aşağıdaki komutların yerel ortamınızda geçtiğini onaylayınız (`.github/workflows/deploy.yml` ile uyumlu):
 
 - [ ] `npm run typecheck` hatasız geçti
-- [ ] `npm test` (15/15 test paketi) hatasız geçti
+- [ ] `npm test` (17/17 test paketi) hatasız geçti
 - [ ] `npm run build` hatasız geçti
 - [ ] Gerekiyorsa yeni birim / regresyon / karşı-olgusal testler (`tests/`) eklendi

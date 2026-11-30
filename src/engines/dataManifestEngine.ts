@@ -6,7 +6,7 @@
  * TİTCK ruhsat ve GBP aşı takvimi) şeffaf biçimde ayrıştırır.
  */
 
-export type DataSourceKey = 'prices' | 'gkf' | 'sgk' | 'titck' | 'ddi' | 'vaccines';
+export type DataSourceKey = 'prices' | 'gkf' | 'sgk' | 'titck' | 'ddi' | 'supplements' | 'vaccines';
 
 export type FreshnessLevel = 'fresh' | 'aging' | 'stale';
 
@@ -21,6 +21,8 @@ export interface DataSourceManifestEntry {
   extraMonitoringCount?: number;
   pdfCount?: number;
   pddiMonographCount?: number;
+  supplementCount?: number;
+  sourceCount?: number;
   staleAfterDays: number;
   criticalAfterDays: number;
   sourceName: string;
@@ -31,7 +33,9 @@ export interface DataSnapshotManifest {
   generatedAt: string;
   masterBuildDate: string;
   offline_integrity_sha256?: Record<string, string>;
-  sources: Record<DataSourceKey, DataSourceManifestEntry>;
+  sources: Record<Exclude<DataSourceKey, 'supplements'>, DataSourceManifestEntry> & {
+    supplements?: DataSourceManifestEntry;
+  };
 }
 
 export interface SnapshotFreshnessResult {
@@ -69,7 +73,7 @@ const TR_MONTHS_SHORT = [
  */
 export const DEFAULT_DATA_MANIFEST: DataSnapshotManifest = {
   schemaVersion: 1,
-  generatedAt: '2026-11-21',
+  generatedAt: '2026-11-30',
   masterBuildDate: '2026-11-21',
   sources: {
     prices: {
@@ -111,11 +115,22 @@ export const DEFAULT_DATA_MANIFEST: DataSnapshotManifest = {
     },
     ddi: {
       label: 'İlaç & Besin Etkileşim Matrisi + W3C PDDI-CDS',
-      snapshotDate: '2026-11-25',
+      snapshotDate: '2026-11-26',
       recordCount: 81355,
+      pddiMonographCount: 3045,
       staleAfterDays: 365,
       criticalAfterDays: 730,
-      sourceName: 'W3C PDDI-CDS (3.041 Kanıtlı TR Monograf: TİTCK KÜB, OpenFDA SPL, ANSM 2023, FDA CYP, ONC-15) + DDInter 2.0'
+      sourceName: 'W3C PDDI-CDS (3.045 Kanıtlı TR Monograf: TİTCK KÜB, FDA SPL, ANSM 2023, FDA CYP, Hakemli Kılavuz/Çalışmalar) + DDInter 2.0'
+    },
+    supplements: {
+      label: 'Takviye, Vitamin & Türk Bitkisel Etkileşim Kataloğu (HDI/SDI)',
+      snapshotDate: '2026-11-30',
+      recordCount: 144,
+      supplementCount: 78,
+      sourceCount: 194,
+      staleAfterDays: 365,
+      criticalAfterDays: 730,
+      sourceName: 'EMA HMPC/EPAR, PubMed/Crossref DOI, NIH LiverTox, OpenFDA SPL, TİTCK KÜB, ANSM 2023'
     },
     vaccines: {
       label: 'Ulusal & Özel Bağışıklama Takvimi',
@@ -409,7 +424,7 @@ export function renderDataSnapshotPopoverHTML(
     `
     : '';
 
-  const orderedKeys: DataSourceKey[] = ['prices', 'sgk', 'gkf', 'titck', 'ddi', 'vaccines'];
+  const orderedKeys: DataSourceKey[] = ['prices', 'sgk', 'gkf', 'titck', 'ddi', 'supplements', 'vaccines'];
   const rowsHTML = orderedKeys.map(key => {
     const entry = manifest.sources[key];
     if (!entry) return '';
