@@ -106,18 +106,32 @@ export function normalizeRxText(text: unknown): string {
     .trim();
 }
 
+const KEYWORD_REGEX_CACHE = new Map<string, RegExp | null>();
+
+function getWordBoundaryRegex(rawKeyword: string): RegExp | null {
+  let cached = KEYWORD_REGEX_CACHE.get(rawKeyword);
+  if (cached !== undefined) return cached;
+  const normK = normalizeRxText(rawKeyword);
+  if (!normK) {
+    KEYWORD_REGEX_CACHE.set(rawKeyword, null);
+    return null;
+  }
+  const escaped = normK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  cached = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`);
+  KEYWORD_REGEX_CACHE.set(rawKeyword, cached);
+  return cached;
+}
+
 /**
- * Safe word-boundary or token matching for short strings
+ * Safe word-boundary token matching for ALL keyword lengths (prevents substring collisions
+ * such as "citalopram" in "escitalopram", "chloroquine" in "hydroxychloroquine",
+ * "lopid" in "clopidogrel", or "tamol" in "salbutamol").
  */
 function containsKeywordSafe(normText: string, rawKeyword: string): boolean {
-  const normK = normalizeRxText(rawKeyword);
-  if (!normK || !normText) return false;
-  if (normK.length <= 4) {
-    const escaped = normK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`);
-    return regex.test(normText);
-  }
-  return normText.includes(normK);
+  if (!normText || !rawKeyword) return false;
+  const regex = getWordBoundaryRegex(rawKeyword);
+  if (!regex) return false;
+  return regex.test(normText);
 }
 
 /**
@@ -358,7 +372,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Metronidazole',
     atcCodes: ['J01XD01', 'P01AB01'],
     aliases: ['flagyl', 'metronidazol', 'nidazol', 'metrajil', 'polgyl'],
-    drugClasses: ['nitroimidazole', 'antibacterial', 'antiprotozoal', 'cyp2c9_inhibitor'],
+    drugClasses: ['nitroimidazole', 'antibacterial', 'antiprotozoal', 'cyp2c9_inhibitor', 'cyp2c9_moderate_inhibitor'],
     pediatricHighAlert: false
   },
   {
@@ -528,7 +542,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameTr: 'Spironolakton',
     displayNameEn: 'Spironolactone',
     atcCodes: ['C03DA01'],
-    aliases: ['aldactone', 'spironolakton'],
+    aliases: ['aldactone', 'spironolakton', 'aldactazide'],
     drugClasses: ['aldosterone_antagonist', 'potassium_sparing_diuretic', 'hyperkalemic', 'triple_whammy_diuretic'],
     pediatricHighAlert: false
   },
@@ -540,7 +554,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Eplerenone',
     atcCodes: ['C03DA04'],
     aliases: ['inspra', 'eplerenon'],
-    drugClasses: ['aldosterone_antagonist', 'potassium_sparing_diuretic', 'hyperkalemic'],
+    drugClasses: ['aldosterone_antagonist', 'potassium_sparing_diuretic', 'hyperkalemic', 'triple_whammy_diuretic'],
     pediatricHighAlert: false
   },
   {
@@ -561,7 +575,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameTr: 'Hidroklorotiyazid',
     displayNameEn: 'Hydrochlorothiazide',
     atcCodes: ['C03AA03'],
-    aliases: ['hidroklorotiyazid', 'hctz', 'co-diovan', 'hyzaar', 'co-hyzaar', 'karvezid', 'micardis plus', 'delix plus', 'atacand plus'],
+    aliases: ['hidroklorotiyazid', 'hctz', 'co-diovan', 'hyzaar', 'co-hyzaar', 'karvezid', 'micardis plus', 'delix plus', 'atacand plus', 'aldactazide'],
     drugClasses: ['thiazide_diuretic', 'triple_whammy_diuretic', 'lithium_clearance_reducer'],
     pediatricHighAlert: false
   },
@@ -1095,7 +1109,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameTr: 'Kodein',
     displayNameEn: 'Codeine',
     atcCodes: ['N02AA59', 'N02AJ06', 'N02AJ09', 'R05DA04'],
-    aliases: ['kodein', 'codeine', 'geralgine k', 'geralgine-k', 'geralgine plus', 'apranax plus', 'a-ferin', 'doladamon'],
+    aliases: ['kodein', 'codeine', 'geralgine k', 'geralgine-k', 'geralgine plus', 'apranax plus', 'doladamon'],
     drugClasses: ['opioid_analgesic', 'cyp2d6_prodrug', 'cyp3a4_shunt_risk', 'pediatric_under_12_hard_stop', 'post_tonsillectomy_hard_stop', 'respiratory_depressant'],
     isControlledSubstance: true,
     pediatricHighAlert: true,
@@ -1639,8 +1653,8 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     fdaGsrsUnii: 'SQE6VB453K',
     displayNameTr: 'Kalsiyum Glukonat',
     displayNameEn: 'Calcium Gluconate',
-    atcCodes: ['A12AA03', 'D11AX18'],
-    aliases: ['kalsiyum glukonat', 'calcium gluconate', 'kalsiyum', 'calcium'],
+    atcCodes: ['A12AA03'],
+    aliases: ['kalsiyum glukonat', 'calcium gluconate'],
     drugClasses: ['calcium_salt', 'electrolyte', 'ceftriaxone_neonatal_incompatible_hard_stop'],
     pediatricHighAlert: true
   },
@@ -1662,7 +1676,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameTr: 'Potasyum Klorür',
     displayNameEn: 'Potassium Chloride',
     atcCodes: ['A12BA01', 'B05XA01'],
-    aliases: ['potasyum klorur', 'potassium chloride', 'k-contin', 'kardiyolit', 'potasium', 'kalinor', 'potasyum', 'kcl', 'potassium'],
+    aliases: ['potasyum klorur', 'potassium chloride', 'k-contin', 'kardiyolit', 'kalinor', 'kcl', 'potasyum sitrat', 'potassium citrate', 'potasyum glukonat', 'potassium gluconate', 'potasyum takviyesi', 'potassium supplement'],
     drugClasses: ['potassium_salt', 'electrolyte', 'potassium_sparing_diuretic_synergy_hard_stop'],
     pediatricHighAlert: true
   },
@@ -2744,6 +2758,22 @@ export function resolveToRxNormConcept(input: DrugInputItem | string | null | un
   return null;
 }
 
+// Sabit doz kombinasyon (FDC) ATC önekleri: bunlarda birden fazla etken madde açılır.
+// Tek etkenli (veya zaten tek konsept olarak modellenen J01CR02 / C09DX04 / J01EE01) kesin ATC'lerde
+// ikincil metin taraması yapılmaz; böylece marka/salt/alt-dize çapraz kirlenmesi önlenir.
+const FDC_MULTI_EXPANSION_ATC_PREFIXES = [
+  'N02AJ', 'N02BE51', 'N02CC51',
+  'C09BA', 'C09BB', 'C09BX', 'C09DA', 'C09DB', 'C09DX01', 'C09DX02', 'C09DX03', 'C09DX05', 'C09DX06', 'C09DX07', 'C09DX08',
+  'C03EA', 'C03EB', 'C10BA', 'C10BX',
+  'A10BD', 'A02BD', 'R03AL', 'R03AK', 'R01BA52', 'J01RA', 'M01AE51', 'B01AC30'
+];
+
+function isFdcMultiExpansionAtc(atc: string): boolean {
+  const clean = String(atc || '').trim().toUpperCase();
+  if (!clean) return false;
+  return FDC_MULTI_EXPANSION_ATC_PREFIXES.some(p => clean.startsWith(p));
+}
+
 /**
  * Resolve a drug input that may contain multiple active ingredients (Fixed-Dose Combinations - FDC)
  * e.g., Co-Diovan -> [valsartan, hydrochlorothiazide], Karvezid -> [irbesartan, hydrochlorothiazide]
@@ -2798,13 +2828,26 @@ export function resolveToRxNormConceptsMulti(
     }
   }
 
+  // Tek etkenli (veya birleşik tek konseptli) kesin CUI/ATC eşleşmesinde ikincil metin kirliliğini engelle
+  if (matchedConcepts.length > 0 && !isFdcMultiExpansionAtc(atc)) {
+    return matchedConcepts;
+  }
+
   if (!norm) {
     return matchedConcepts;
   }
 
-  // 3. Exact Canonical Key
+  // 3. Exact Canonical Key / bare electrolyte exact input
   if (BY_CANONICAL_MAP.has(norm)) {
     addConcept(BY_CANONICAL_MAP.get(norm)!, 'CANONICAL_KEY');
+  }
+  if (norm === 'potassium' || norm === 'potasyum' || norm === 'potasium') {
+    const kcl = BY_CANONICAL_MAP.get('potassium_chloride');
+    if (kcl) addConcept(kcl, 'EXACT_GENERIC');
+  }
+  if (norm === 'calcium' || norm === 'kalsiyum') {
+    const ca = BY_CANONICAL_MAP.get('calcium_gluconate');
+    if (ca) addConcept(ca, 'EXACT_GENERIC');
   }
 
   // 4. Exact Generic Name match

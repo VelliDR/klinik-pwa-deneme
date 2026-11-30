@@ -39,6 +39,7 @@ import {
   resolveBatchRxNormConcepts,
   type ResolvedRxConcept
 } from './rxNormMappingEngine';
+import { isLocalNonSystemicRoute } from './drugRouteEngine';
 import {
   evaluateClinicalStackingAndCypRules,
   type TisdaleQtcScoreResult
@@ -67,6 +68,7 @@ export type InteractionAlertCode =
 
 export interface PatientSafetyContext {
   ageDays?: number | null;
+  ageMonths?: number | null;
   ageYears?: number | null;
   gestationalAgeWeeks?: number | null;
   weightKg?: number | null;
@@ -150,9 +152,26 @@ export function evaluatePrescriptionInteractions(
   const validInputs = Array.isArray(drugs) ? drugs.filter(Boolean) : [];
   const resolvedList = resolveBatchRxNormConcepts(validInputs);
 
-  // Concept lookup by canonical key
+  // Sistemik olmayan (TOP/OPH/OTIC/NASAL) ve GI'den emilmeyen oral vankomisin (A07AA09)
+  // formlarını sistemik etkileşim/organ kurallarından izole et.
+  // Not: Non-oral Cushing istisnası (inhale/nazal flutikazon/budezonid, eklem içi triamsinolon)
+  // aşağıda tam resolvedList ile çağrılan evaluateClinicalStackingAndCypRules içinde ayrıca değerlendirilir.
+  const isOralNonAbsorbedVancomycin = (c: ResolvedRxConcept): boolean => {
+    if (c.canonicalKey !== 'vancomycin') return false;
+    const rawAtc =
+      typeof c.rawInput === 'object' && c.rawInput !== null
+        ? String((c.rawInput as Record<string, unknown>).atcCode || (c.rawInput as Record<string, unknown>).atc || '').toUpperCase()
+        : '';
+    return c.route === 'ORAL' || rawAtc.startsWith('A07AA09');
+  };
+
+  const systemicResolvedList = resolvedList.filter(
+    c => !isLocalNonSystemicRoute(c.route) && !isOralNonAbsorbedVancomycin(c)
+  );
+
+  // Concept lookup by canonical key (systemic concepts only)
   const conceptMap = new Map<string, ResolvedRxConcept>();
-  resolvedList.forEach(c => conceptMap.set(c.canonicalKey, c));
+  systemicResolvedList.forEach(c => conceptMap.set(c.canonicalKey, c));
 
   const has = (key: string): boolean => conceptMap.has(key);
   const getDrugRef = (key: string): DrugInvolvedRef => {
@@ -170,19 +189,25 @@ export function evaluatePrescriptionInteractions(
   };
 
   const hasClass = (className: string): boolean => {
-    return resolvedList.some(c => c.drugClasses.includes(className));
+    return systemicResolvedList.some(c => c.drugClasses.includes(className));
   };
 
   const getDrugsWithClass = (className: string): DrugInvolvedRef[] => {
-    return resolvedList
+    return systemicResolvedList
       .filter(c => c.drugClasses.includes(className))
       .map(c => getDrugRef(c.canonicalKey));
   };
 
-  // Patient parameters
-  const ageYears = patientContext.ageYears !== undefined && patientContext.ageYears !== null
+  // Patient parameters (ageMonths -> ageYears dönüşümü dahil)
+  const rawAgeYears = patientContext.ageYears !== undefined && patientContext.ageYears !== null
     ? Number(patientContext.ageYears)
     : null;
+  const rawAgeMonths = patientContext.ageMonths !== undefined && patientContext.ageMonths !== null
+    ? Number(patientContext.ageMonths)
+    : null;
+  const ageYears = rawAgeYears !== null
+    ? rawAgeYears
+    : (rawAgeMonths !== null ? rawAgeMonths / 12 : null);
   const ageDays = patientContext.ageDays !== undefined && patientContext.ageDays !== null
     ? Number(patientContext.ageDays)
     : (ageYears !== null ? ageYears * 365.25 : null);
@@ -357,11 +382,15 @@ export function evaluatePrescriptionInteractions(
   }
 
   // 1.5 Kolşisin + Güçlü CYP3A4 / P-gp İnhibitörleri (Fatal Kolşisin Toksisitesi)
+  // NOT: Vorikonazol P-gp inhibisyonu yapmadığından FDA/Klinik negatif-kanıt gereği bu Hard Stop'tan hariç tutulur.
   const hasColchicine = has('colchicine');
   const hasStrongCypInhibitor = hasClass('cyp3a4_strong_inhibitor');
+  const colchicineStrongInhibitors = systemicResolvedList
+    .filter(c => c.drugClasses.includes('cyp3a4_strong_inhibitor') && c.canonicalKey !== 'voriconazole')
+    .map(c => getDrugRef(c.canonicalKey));
 
-  if (hasColchicine && hasStrongCypInhibitor) {
-    const strongInhibitors = getDrugsWithClass('cyp3a4_strong_inhibitor');
+  if (hasColchicine && colchicineStrongInhibitors.length > 0) {
+    const strongInhibitors = colchicineStrongInhibitors;
     alerts.push({
       ruleId: 'DDI_COLCH_CYP3A4_001',
       tier: 1,
@@ -1221,7 +1250,7 @@ export function evaluatePrescriptionInteractions(
         'Hastanın hidrasyonunu sağlayınız.',
         'Ek reçetesiz NSAİİ kullanımından kaçınmasını hatırlatınız.'
       ],
-      involvedDrugs: resolvedList.filter(c => c.drugClasses.includes('triple_whammy_ras') || c.drugClasses.includes('triple_whammy_diuretic') || c.drugClasses.includes('triple_whammy_nsaid')).map(c => getDrugRef(c.canonicalKey)),
+      involvedDrugs: systemicResolvedList.filter(c => c.drugClasses.includes('triple_whammy_ras') || c.drugClasses.includes('triple_whammy_diuretic') || c.drugClasses.includes('triple_whammy_nsaid')).map(c => getDrugRef(c.canonicalKey)),
       alertClass: 'yellow',
       badgeLabel: '⚡ YAKIN İZLEM'
     });
@@ -1229,7 +1258,7 @@ export function evaluatePrescriptionInteractions(
 
   // 3.3 QT Uzatıcı Tek "Bilinen Risk" + "Koşullu/Olası Risk" Kombinasyonu (Non-interruptive Rozet)
   if (knownQtDrugs.length === 1) {
-    const condQtDrugs = resolvedList.filter(c => c.drugClasses.includes('qt_prolonging_conditional') || c.drugClasses.includes('qt_prolonging_possible'));
+    const condQtDrugs = systemicResolvedList.filter(c => c.drugClasses.includes('qt_prolonging_conditional') || c.drugClasses.includes('qt_prolonging_possible'));
     if (condQtDrugs.length > 0) {
       alerts.push({
         ruleId: 'DDI_QT_POSSIBLE_001',
@@ -1395,7 +1424,14 @@ export function evaluatePrescriptionInteractions(
  */
 export function isAcornVptRegimen(drugs: (DrugInputItem | string | null | undefined)[]): boolean {
   const resolved = resolveBatchRxNormConcepts(drugs);
-  const hasVan = resolved.some(c => c.canonicalKey === 'vancomycin');
-  const hasTzp = resolved.some(c => c.canonicalKey === 'piperacillin_tazobactam');
+  const hasVan = resolved.some(c => {
+    if (c.canonicalKey !== 'vancomycin') return false;
+    const rawAtc =
+      typeof c.rawInput === 'object' && c.rawInput !== null
+        ? String((c.rawInput as Record<string, unknown>).atcCode || (c.rawInput as Record<string, unknown>).atc || '').toUpperCase()
+        : '';
+    return c.route !== 'ORAL' && !rawAtc.startsWith('A07AA09') && !isLocalNonSystemicRoute(c.route);
+  });
+  const hasTzp = resolved.some(c => c.canonicalKey === 'piperacillin_tazobactam' && !isLocalNonSystemicRoute(c.route));
   return hasVan && hasTzp;
 }

@@ -819,8 +819,15 @@ export function evaluateClinicalStackingAndCypRules(
     });
   }
 
-  // 7e. Non-Oral İstisna (Tilson 2016): İnhale Flutikazon / Budezonid / Triamsinolon + Ritonavir / Güçlü CYP3A4 İnhibitörü
-  const cushingSteroids = resolvedConcepts.filter(c => c.drugClasses.includes('corticosteroid_cyp3a4_cushing_risk'));
+  // 7e. Non-Oral İstisna (Tilson 2016): İnhale/Nazal Flutikazon / Budezonid / Eklem İçi Triamsinolon + Ritonavir / Güçlü CYP3A4 İnhibitörü
+  // Not: Dermal/topikal krem (TOP, örn. D07AC17), oftalmik (OPH) ve otik (OTIC) formlar bu istisnaya dahil değildir.
+  const cushingSteroids = resolvedConcepts.filter(
+    c =>
+      c.drugClasses.includes('corticosteroid_cyp3a4_cushing_risk') &&
+      c.route !== 'TOP' &&
+      c.route !== 'OPH' &&
+      c.route !== 'OTIC'
+  );
   if (cushingSteroids.length > 0 && strongCyp3a4.length > 0) {
     alerts.push({
       ruleId: 'ROUTE_EXC_ICS_CYP3A4_001',

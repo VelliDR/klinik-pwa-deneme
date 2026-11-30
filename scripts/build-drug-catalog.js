@@ -130,9 +130,12 @@ function inferCompactRoute(brand, kubFormText, atcCode) {
   if (/\b(inhalasyon|inhaler|nebul|aerosol|diskus|turbuhaler|ellipta|handihaler|respimat|volatil|kuru\s+toz\s+inhal)\b/.test(text)) return 'IH';
   if (/\b(dil\s+alti|dilalti|sublingual|oromukozal|bukkal|pastil)\b/.test(text)) return 'SL';
 
+  const isOralDosageForm = /\b(tablet|film\s+kapli|kapsul|surup|suspansiyon|oral\s+damla|oral\s+cozelti|oral\s+toz|sase|draje|efervesan|cigneme|granul)\b/.test(text);
   const hasIv = /\b(i\.?\s*v\.?|intravenoz|infuzyon|perfuzyon)\b/.test(text);
   const hasIm = /\b(i\.?\s*m\.?|intramuskuler)\b/.test(text);
-  const hasSc = /\b(s\.?\s*c\.?|subkutan|kalem|pen|solostar|flexpen|kwikpen|optiset|autoinjector|otoenjektor)\b/.test(text);
+  const hasSc =
+    /\b(s\.?\s*c\.?|subkutan|solostar|flexpen|kwikpen|optiset|autoinjector|otoenjektor)\b/.test(text) ||
+    (!isOralDosageForm && !/\bpen-?os\b/.test(text) && /\b(kalem|pen)\b/.test(text));
   const hasGenericInj = /\b(ampul|flakon|enjeksiyon|enjektabl|enj\.|liyofilize|hazir\s+siringa|dolu\s+enjektor|pre-?filled)\b/.test(text);
 
   if (hasIv && !hasIm && !hasSc) return 'IV';

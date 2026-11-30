@@ -88,6 +88,7 @@ export interface PddiMonographRecord {
   drug_b_en: string;
   rxcui_a?: string;
   rxcui_b?: string;
+  perpetrator_is_b?: boolean;
   unified_risk_tier: UnifiedRiskTier;
   default_action_tier: UnifiedRiskTier;
   liverpool_grade_level: LiverpoolGradeLevel;
@@ -345,6 +346,8 @@ function hydrateCompactBundle(raw: PddiMonographBundle): PddiMonographBundle {
 
     const includedRoutes = tpl.included_routes || defaultRoutesForScope(tpl.route_scope);
     const mechanismTr = tpl.mechanism.replace(/\{A\}/g, perpTr).replace(/\{B\}/g, vicTr);
+    const actionTr = tpl.action.replace(/\{A\}/g, perpTr).replace(/\{B\}/g, vicTr);
+    const alternativeTr = (tpl.alternative || '').replace(/\{A\}/g, perpTr).replace(/\{B\}/g, vicTr);
     const summary = buildConciseSummary(c.t, c.atr, c.btr, tpl.consequences[0] || 'Klinik etkileşim');
 
     return {
@@ -359,6 +362,7 @@ function hydrateCompactBundle(raw: PddiMonographBundle): PddiMonographBundle {
       drug_b_en: c.ben,
       rxcui_a: c.ra || '',
       rxcui_b: c.rb || '',
+      perpetrator_is_b: c.pb === 1,
       unified_risk_tier: c.t,
       default_action_tier: c.t,
       liverpool_grade_level: liverpoolGrade,
@@ -368,7 +372,7 @@ function hydrateCompactBundle(raw: PddiMonographBundle): PddiMonographBundle {
       class_extrapolation_policy: classPolicy,
       included_routes: includedRoutes,
       operational_statement_tr: opStatement,
-      primary_directive_tr: tpl.action,
+      primary_directive_tr: actionTr,
       summary,
       override_reasons: tpl.override_reasons || DEFAULT_OVERRIDE_REASONS,
       frequency_of_exposure: UNKNOWN_EPIDEMIOLOGY_SENTINEL,
@@ -379,8 +383,8 @@ function hydrateCompactBundle(raw: PddiMonographBundle): PddiMonographBundle {
       interaction_category: tpl.categories,
       mechanism_tr: mechanismTr,
       clinician_narrative_tr: mechanismTr,
-      recommended_action_tr: tpl.action,
-      alternative_tr: tpl.alternative,
+      recommended_action_tr: actionTr,
+      alternative_tr: alternativeTr,
       monitoring_parameters: tpl.monitoring,
       route_scope: tpl.route_scope,
       patient_context_escalators: tpl.escalators,
@@ -548,15 +552,35 @@ export function evaluatePddiMonographsForPrescription(
       if (mono.route_scope === 'ORAL_GI_ONLY') {
         const isGastricPh = mono.interaction_category.includes('GASTRIC_PH');
         if (isGastricPh) {
-          // Mide pH etkileşiminde IV PPI dahi oral substratı etkiler; yalnızca en az bir oral/enteral substrat aranır
-          if (!isOralOrEnteralRoute(a.route) && !isOralOrEnteralRoute(b.route)) continue;
+          // Mide pH etkileşiminde IV PPI dahi oral substratı etkiler; ancak MAĞDUR (pH-duyarlı substrat) mutlaka oral/enteral olmalıdır!
+          // (Örn. Oral Omeprazol + IV İtrakonazol/Dasatinib mide pH emilimini atlar -> bastırılır.)
+          const isAcidSuppressor = (d: { atc: string; generic: string }) =>
+            /^A02(BC|BA|AA|AB|AD|AF|AH|AX|BX)/.test(d.atc) ||
+            /omeprazol|esomeprazol|lansoprazol|pantoprazol|rabeprazol|famotidin|ranitidin|sukralfat|antasit/i.test(d.generic);
+          const aIsAcid = isAcidSuppressor(a);
+          const bIsAcid = isAcidSuppressor(b);
+          if (aIsAcid && !bIsAcid) {
+            if (!isOralOrEnteralRoute(b.route)) continue;
+          } else if (bIsAcid && !aIsAcid) {
+            if (!isOralOrEnteralRoute(a.route)) continue;
+          } else if (!isOralOrEnteralRoute(a.route) || !isOralOrEnteralRoute(b.route)) {
+            continue;
+          }
         } else if (!isOralOrEnteralRoute(a.route) || !isOralOrEnteralRoute(b.route)) {
           continue;
         }
       } else if (mono.route_scope === 'SYSTEMIC') {
         if (isLocalNonSystemicRoute(a.route) || isLocalNonSystemicRoute(b.route)) continue;
+      } else if (mono.route_scope === 'NON_ORAL_EXCEPTION') {
+        // İnhale/nazal/eklem-içi steroid + sistemik güçlü CYP3A4 inh. istisnası:
+        // Ancak dermal krem (TOP), göz (OPH) veya kulak (OTIC) formları bastırılır.
+        if (
+          a.route === 'TOP' || a.route === 'OPH' || a.route === 'OTIC' ||
+          b.route === 'TOP' || b.route === 'OPH' || b.route === 'OTIC'
+        ) {
+          continue;
+        }
       }
-      // NON_ORAL_EXCEPTION (flutikazon/budezonid inhale/nazal, triamsinolon eklem içi/epidural + güçlü CYP3A4 inh.) ASLA bastırılmaz!
 
       seenIds.add(mono.monograph_id);
 

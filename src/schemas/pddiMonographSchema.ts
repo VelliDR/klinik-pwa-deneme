@@ -112,7 +112,7 @@ export const VERIFIED_LOINC_REGISTRY: Record<string, VerifiedLoincEntry> = {
     longCommonName: 'Potassium [Moles/volume] in Serum or Plasma',
     ucumUnit: 'mmol/L',
     allowedUnits: ['mmol/L', 'mEq/L'],
-    allowedParamRegex: /potasyum|potassium|\bk[⁺+]?\b/i,
+    allowedParamRegex: /potasyum|potassium|\bserum\s+k\b|\bplazma\s+k\b|\bk[⁺+]/i,
     isCore17: true
   },
   '2160-0': {
@@ -210,7 +210,7 @@ export const VERIFIED_LOINC_REGISTRY: Record<string, VerifiedLoincEntry> = {
     longCommonName: 'Magnesium [Mass/volume] in Serum or Plasma',
     ucumUnit: 'mg/dL',
     allowedUnits: ['mg/dL'],
-    allowedParamRegex: /magnezyum|magnesium|\bmg/i,
+    allowedParamRegex: /magnezyum|magnesium|\bmg(?:2\+|\u00b2\+)/i,
     isCore17: false
   },
   '2157-6': {
@@ -464,10 +464,10 @@ export const BANNED_EVIDENCE_URL_HOSTS = [
 ] as const;
 
 /**
- * Çözülmemiş yer tutucu veya uydurma kod belirteçleri
+ * Çözülmemiş yer tutucu veya uydurma kod belirteçleri ({A}/{B} şablon değişkenleri dahil)
  */
 export const UNRESOLVED_PLACEHOLDER_REGEX =
-  /<[A-Z0-9_]+(?:_LOOKUP|:[^>\s]+)?>|\b(?:TODO|FIXME|PLACEHOLDER|XXX|TBD)\b|\b000000\b/;
+  /<[A-Z0-9_]+(?:_LOOKUP|:[^>\s]+)?>|\{[AB]\}|\b(?:TODO|FIXME|PLACEHOLDER|XXX|TBD)\b|\b000000\b/;
 
 /**
  * Türkçe KÜB / EBYS e-imza, doğrulama kodu ve TÜFAM şablon artefaktı tespiti
@@ -556,7 +556,11 @@ export function validateLoincMonitoringItem(item: {
     return `Doğrulanmamış / beyaz liste dışı LOINC kodu: "${trimmedCode}" (parametre: "${param}").`;
   }
 
-  if (param && !reg.allowedParamRegex.test(param)) {
+  if (!param) {
+    return `Parametre adı boş iken LOINC kodu ("${trimmedCode}") atanamaz.`;
+  }
+
+  if (!reg.allowedParamRegex.test(param)) {
     return `Anlamsal LOINC uyuşmazlığı: "${trimmedCode}" (${reg.longCommonName}) kodu "${param}" parametresine atanamaz.`;
   }
 

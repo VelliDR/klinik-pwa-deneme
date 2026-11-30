@@ -238,7 +238,7 @@ export function evaluateDiscontinuedWashoutAlerts(
     }
 
     // 3. Güçlü Enzim İndükleyici Kesimi (Rifampisin, Karbamazepin, Fenitoin) -> 14 Gün Rebound Toksisite!
-    if (['rifampicin', 'carbamazepine', 'phenytoin', 'phenobarbital', 'st_johns_wort'].includes(key) && days <= 14) {
+    if (['rifampicin', 'rifampin', 'carbamazepine', 'phenytoin', 'phenobarbital', 'st_johns_wort'].includes(key) && days <= 14) {
       const subHits = systemic.filter(c => REBOUND_NTI_INDUCER_SUBSTRATES.has(c.canonicalKey));
       if (subHits.length > 0) {
         alerts.push({
@@ -607,7 +607,11 @@ export function evaluateDoseThresholdRules(
     const rawFluc = rawDrugs.find(d => /flukonazol|fluconazol|triflucan|fluzole|zolax|flucan/i.test(`${d.brand || ''} ${d.name || ''}`));
     const rawText = `${rawFluc?.brand || ''} ${rawFluc?.name || ''} ${rawFluc?.dosage || ''} ${rawFluc?.instructions || ''}`;
     const mg = parseNumericMg(rawText);
-    const isSingle150 = mg === 150 && (/tek\s*doz|single\s*dose|1\s*kaps[üu]l|vajinal|kandid/i.test(rawText) || /\b150\s*mg\b/i.test(rawText));
+    const isMultiDosePack = /\b([2-9]|[1-9]\d+)\s*(kaps[üu]l|tablet|g[üu]n|hafta|flakon)\b/i.test(rawText);
+    const isSingle150 =
+      mg === 150 &&
+      !isMultiDosePack &&
+      (/tek\s*doz|single\s*dose|1\s*kaps[üu]l|vajinal|kandid/i.test(rawText) || /\b150\s*mg\b/i.test(rawText));
     const warfarin = resolvedConcepts.find(c => c.canonicalKey === 'warfarin');
 
     if (isSingle150 && warfarin) {

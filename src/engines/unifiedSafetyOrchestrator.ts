@@ -244,10 +244,20 @@ export function evaluateUnifiedPrescriptionSafety(
   const trimester = Number(ctx.trimester || 0);
   const isPregnant = Boolean(ctx.isPregnant || trimester > 0 || (typeof ctx.pregnancyWeeks === 'number' && ctx.pregnancyWeeks > 0));
 
+  const effectiveAgeYears =
+    typeof ctx.ageYears === 'number' && !Number.isNaN(ctx.ageYears)
+      ? ctx.ageYears
+      : (typeof ctx.ageMonths === 'number' && !Number.isNaN(ctx.ageMonths)
+          ? ctx.ageMonths / 12
+          : (typeof ctx.ageDays === 'number' && !Number.isNaN(ctx.ageDays)
+              ? ctx.ageDays / 365.25
+              : null));
+
   // 1. 4-Kademeli Etkileşim + Faz 1 Yığılma / Tisdale / Multi-CYP / Prodrug / NMBA / ONC-15 Motoru
   const interactions = evaluatePrescriptionInteractions(enrichedDrugs, {
     egfr: ctx.egfr ?? null,
-    ageYears: ctx.ageYears ?? null,
+    ageYears: effectiveAgeYears,
+    ageMonths: ctx.ageMonths ?? null,
     ageDays: ctx.ageDays ?? null,
     gestationalAgeWeeks: ctx.gestationalAgeWeeks ?? null,
     weightKg: ctx.weightKg ?? null,
@@ -270,7 +280,7 @@ export function evaluateUnifiedPrescriptionSafety(
     egfr: ctx.egfr ?? null,
     childPughClass: ctx.childPughClass ?? null,
     baselineK: ctx.baselineK ?? null,
-    ageYears: ctx.ageYears ?? null
+    ageYears: effectiveAgeYears
   });
 
   // 3. Organ / Özel Popülasyon Kalkanları (safetyPrescriptionEngine)
@@ -278,7 +288,7 @@ export function evaluateUnifiedPrescriptionSafety(
   const serotoninSyndrome = checkSerotoninSyndrome(enrichedDrugs);
   const hyperkalemiaRisk = checkHyperkalemiaRisk(enrichedDrugs, {
     egfr: ctx.egfr ?? null,
-    ageYears: ctx.ageYears ?? null,
+    ageYears: effectiveAgeYears,
     baselineK: ctx.baselineK ?? null
   });
   const cypStatinInteraction = checkCypStatinInteraction(enrichedDrugs);
@@ -291,7 +301,7 @@ export function evaluateUnifiedPrescriptionSafety(
   const renalAdjustments = ctx.egfr
     ? checkRenalDoseAdjustments({
         egfr: ctx.egfr,
-        ageYears: ctx.ageYears ?? null,
+        ageYears: effectiveAgeYears,
         gender: ctx.gender ?? null,
         heightCm: ctx.heightCm ?? null,
         weightKg: ctx.weightKg ?? null,
@@ -649,6 +659,7 @@ export function renderTier12ActionCardHTML(
   const inv1 = a.involvedDrugs?.[1];
   const suggestions = buildCdsHookSuggestions({
     cardId: a.ruleId,
+    ruleId: a.ruleId,
     drugAKey: inv0?.canonicalKey,
     drugABrand: inv0?.raw,
     drugBKey: inv1?.canonicalKey,
@@ -754,6 +765,7 @@ export function renderPddiMonographsHTML(
       : missingLabs;
     const suggestions = buildCdsHookSuggestions({
       cardId: mono.monograph_id,
+      interactionCategories: mono.interaction_category,
       drugAKey: mono.drug_a_en,
       drugABrand: m.drugABrand,
       drugAAtc: m.atcA,

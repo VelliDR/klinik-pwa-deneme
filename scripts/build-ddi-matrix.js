@@ -93,6 +93,23 @@ if (MASTER_FILE) {
   }
 }
 
+const NEGATIVE_EVIDENCE_EXCLUDED_ATC_PAIRS = new Set([
+  'A02BC02:B01AC04', // Clopidogrel + Pantoprazole (FDA Plavix / CPIC 2022)
+  'J02AC03:M04AC01', // Colchicine + Voriconazole (no P-gp inhibition)
+  'C10AA03:J05AE03', // Pravastatin + Ritonavir (ACTG A5047)
+  'A02BC01:L01EA01', // Imatinib + Omeprazole (FDA Gleevec PK trial)
+  'A02BC02:L01EA01', // Imatinib + Pantoprazole
+  'A02BC05:L01EA01', // Imatinib + Esomeprazole
+  'A02BC01:L01EA05', // Ponatinib + Omeprazole
+  'C10AA03:J01FA10', // Pravastatin + Azithromycin (CYP3A4-independent safe alternative)
+  'C01AA05:C03DA01', // Digoxin + Spironolactone (K-sparing; not hypokalemic)
+  'C01AA05:C03DA04', // Digoxin + Eplerenone
+  'C03AA03:C09AA03', // HCTZ + Lisinopril (approved FDC)
+  'C03AA03:C09AA01', // HCTZ + Captopril (approved FDC)
+  'J01CA01:J01CG01', // Ampicillin + Sulbactam (approved FDC)
+  'J05AE03:J05AE10', // Ritonavir + Darunavir (mandatory HIV booster)
+]);
+
 const curatedRules = [];
 const ddiAtcSet = new Set();
 const ddiPairs = [];
@@ -104,6 +121,8 @@ for (const [pairKey, rule] of Object.entries(rawMatrix)) {
   const a1 = parts[0].trim().toUpperCase();
   const a2 = parts[1].trim().toUpperCase();
   if (!a1 || !a2) continue;
+  const canonPair = a1 < a2 ? `${a1}:${a2}` : `${a2}:${a1}`;
+  if (NEGATIVE_EVIDENCE_EXCLUDED_ATC_PAIRS.has(canonPair)) continue;
 
   if (rule.src !== 'DDInter 2.0') {
     curatedRules.push({

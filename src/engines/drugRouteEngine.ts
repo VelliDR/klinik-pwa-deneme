@@ -224,9 +224,12 @@ export function inferDrugRoute(input: {
   }
 
   // 4. Parenteral (IV / IM / SC ayrımı)
+  const isOralDosageForm = /\b(tablet|film\s+kapli|kapsul|surup|suspansiyon|oral\s+damla|oral\s+cozelti|oral\s+toz|sase|draje|efervesan|cigneme|granul)\b/.test(text);
   const hasIv = /\b(i\.?\s*v\.?|intravenoz|infuzyon|infüzyon|perfuzyon|perfüzyon)\b/.test(text);
   const hasIm = /\b(i\.?\s*m\.?|intramuskuler|intramusküler)\b/.test(text);
-  const hasSc = /\b(s\.?\s*c\.?|subkutan|subkütan|kalem|pen|solostar|flexpen|kwikpen|optiset|autoinjector|otoenjektor)\b/.test(text);
+  const hasSc =
+    /\b(s\.?\s*c\.?|subkutan|subkütan|solostar|flexpen|kwikpen|optiset|autoinjector|otoenjektor)\b/.test(text) ||
+    (!isOralDosageForm && !/\bpen-?os\b/.test(text) && /\b(kalem|pen)\b/.test(text));
   const hasGenericInj = /\b(ampul|flakon|enjeksiyon|enjektabl|enj\.|liyofilize|hazir\s+siringa|dolu\s+enjektor|pre-?filled)\b/.test(text);
 
   if (hasIv && !hasIm && !hasSc) return 'IV';

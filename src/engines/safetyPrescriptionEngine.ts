@@ -36,8 +36,22 @@ import {
   identifyRenalDrugCategory
 } from './renalDoseEngine';
 import { resolveToRxNormConcept, normalizeRxText } from './rxNormMappingEngine';
+import { inferDrugRoute, isLocalNonSystemicRoute } from './drugRouteEngine';
 import { calculateDetailedEGFR } from './biometricsEngine';
 import { getAtcIcd10Profile } from './icd10DictionaryEngine';
+
+function isLocalNonSystemicDrugInput(drugInput: DrugInputItem): boolean {
+  if (!drugInput) return false;
+  if (typeof drugInput === 'string') {
+    return isLocalNonSystemicRoute(inferDrugRoute({ brand: drugInput }));
+  }
+  const route = inferDrugRoute({
+    route: (drugInput as any).route || (drugInput as any).rt,
+    brand: drugInput.brand || drugInput.brandName || drugInput.name,
+    atcCode: drugInput.atcCode || drugInput.atc
+  });
+  return isLocalNonSystemicRoute(route);
+}
 
 /**
  * 1. RENAL DOSE ADJUSTMENT DATABASE (eGFR cut-offs in mL/min/1.73m²)
@@ -407,19 +421,26 @@ function normalizeStr(str: unknown): string {
     .replace(/ç/g, 'c');
 }
 
+const SAFETY_KW_REGEX_CACHE = new Map<string, RegExp | null>();
+
 /**
- * Kısa anahtar kelimelerde (<=4 karakter, örn. 'ator', 'enap') kelime içi yanlış pozitifleri
- * ("inhalator" -> "ator") önleyen güvenli eşleştirici
+ * Tüm anahtar kelimelerde kelime-sınırı doğrulamalı güvenli eşleştirici
+ * (örn. "inhalator" -> "ator", "escitalopram" -> "citalopram" gibi kelime-içi çakışmaları engeller)
  */
 function matchesNormalizedKeyword(normText: string, rawKeyword: string): boolean {
-  const normK = normalizeStr(rawKeyword);
-  if (!normK || !normText) return false;
-  if (normK.length <= 4) {
+  if (!normText || !rawKeyword) return false;
+  let regex = SAFETY_KW_REGEX_CACHE.get(rawKeyword);
+  if (regex === undefined) {
+    const normK = normalizeStr(rawKeyword);
+    if (!normK) {
+      SAFETY_KW_REGEX_CACHE.set(rawKeyword, null);
+      return false;
+    }
     const escaped = normK.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`);
-    return regex.test(normText);
+    regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`);
+    SAFETY_KW_REGEX_CACHE.set(rawKeyword, regex);
   }
-  return normText.includes(normK);
+  return regex ? regex.test(normText) : false;
 }
 
 /**
@@ -491,6 +512,7 @@ export function checkRenalDoseAdjustments(params: RenalDoseCheckParams = {}): Re
   const warnings: RenalDoseWarning[] = [];
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let drugName = '';
     let searchCombined = '';
     let atc = '';
@@ -620,6 +642,7 @@ export function detectTripleWhammy(drugs: DrugInputItem[] = []): TripleWhammyRes
   };
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let displayName = '';
     let searchCombined = '';
     let atc = '';
@@ -742,6 +765,7 @@ export function checkPregnancySafety(
   }
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let name = '';
     let atc = '';
     if (typeof drugInput === 'string') {
@@ -877,6 +901,7 @@ export function checkNeonatalDrugSafety(
   }
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let name = '';
     let excipientText = '';
     if (typeof drugInput === 'string') {
@@ -992,7 +1017,7 @@ export const SEROTONERGIC_DRUG_DATABASE = {
     label: 'Diğer Serotonerjik Ajanlar',
     atcPrefixes: ['N06AX05', 'N06AX11', 'N06AX26', 'N05AN01', 'R05DA09'],
     keywords: [
-      'dekstrometorfan', 'dextromethorphan', 'benical', 'tylol hot', 'vicks', 'actifed', 'rhinathiol',
+      'dekstrometorfan', 'dextromethorphan', 'benical',
       'vortioksetin', 'vortioxetine', 'brintellix',
       'trazodon', 'trazodone', 'desyrel',
       'mirtazapin', 'mirtazapine', 'remeron', 'remeril', 'redepra',
@@ -1032,6 +1057,7 @@ export function checkSerotoninSyndrome(drugs: DrugInputItem[] = []): SerotoninSy
   };
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let name = '';
     let atc = '';
     if (typeof drugInput === 'string') {
@@ -1297,6 +1323,7 @@ export function checkHyperkalemiaRisk(
   };
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let name = '';
     let atc = '';
     if (typeof drugInput === 'string') {
@@ -1611,6 +1638,7 @@ export function checkCypStatinInteraction(drugs: DrugInputItem[] = []): CypStati
   };
 
   for (const drugInput of drugs) {
+    if (isLocalNonSystemicDrugInput(drugInput)) continue;
     let name = '';
     let atc = '';
     if (typeof drugInput === 'string') {
@@ -1951,6 +1979,7 @@ export function checkHepaticDoseSafety(
   const seenKeys = new Set<string>();
 
   for (const d of drugs) {
+    if (isLocalNonSystemicDrugInput(d)) continue;
     const rawName = typeof d === 'string'
       ? d
       : (d.brand || d.brandName || d.name || d.generic || 'Bilinmeyen İlaç');

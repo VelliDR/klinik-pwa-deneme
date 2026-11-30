@@ -203,11 +203,146 @@ const SAFE_ALTERNATIVES_MAP: Record<string, CdsSafeAlternativeSpec> = {
   }
 };
 
+const QT_PARTNER_KEYS = new Set([
+  'amiodarone', 'sotalol', 'dronedarone', 'flecainide', 'propafenone', 'quinidine', 'procainamide',
+  'haloperidol', 'pimozide', 'chlorpromazine', 'ziprasidone', 'droperidol', 'domperidone', 'ondansetron',
+  'citalopram', 'escitalopram', 'moxifloxacin', 'levofloxacin', 'ciprofloxacin', 'methadone', 'fluconazole',
+  'hydroxychloroquine', 'chloroquine', 'arsenic trioxide', 'vandetanib', 'ribociclib', 'nilotinib'
+]);
+
+const NMBA_PARTNER_KEYS = new Set([
+  'rocuronium', 'vecuronium', 'cisatracurium', 'atracurium', 'succinylcholine', 'suxamethonium', 'pancuronium', 'mivacurium'
+]);
+
+const SEROTONERGIC_OR_MAOI_PARTNERS = new Set([
+  'moclobemide', 'linezolid', 'selegiline', 'rasagiline', 'phenelzine', 'tranylcypromine', 'safinamide',
+  'methylene_blue', 'tramadol', 'meperidine', 'pethidine', 'fentanyl', 'methadone', 'tapentadol',
+  'lithium', 'sumatriptan', 'zolmitriptan', 'rizatriptan', 'eletriptan',
+  'fluoxetine', 'sertraline', 'paroxetine', 'citalopram', 'escitalopram', 'fluvoxamine',
+  'venlafaxine', 'duloxetine', 'amitriptyline', 'clomipramine', 'imipramine', 'trazodone', 'mirtazapine', 'vortioxetine'
+]);
+
+const CYP2D6_PRODRUG_PARTNERS = new Set(['tamoxifen', 'codeine']);
+
+function selectContextSafeAlternative(
+  targetKey: string,
+  partnerKey: string,
+  partnerAtc: string,
+  ruleId: string,
+  categories: string[]
+): CdsSafeAlternativeSpec | null {
+  const base = SAFE_ALTERNATIVES_MAP[targetKey];
+  if (!base) return null;
+
+  const pKey = partnerKey.toLowerCase();
+  const pAtc = partnerAtc.toUpperCase();
+  const catSet = new Set(categories.map(c => c.toUpperCase()));
+  const rUp = ruleId.toUpperCase();
+
+  // 1. Klaritromisin -> Azitromisin YALNIZCA CYP3A4/P-gp sorunlarında güvenlidir;
+  //    QT/TdP veya NMBA uyarılarında Azitromisin de QT/NMBA riski taşıdığından önerilemez!
+  if (targetKey === 'clarithromycin') {
+    const isQtContext =
+      catSet.has('QT_PROLONGATION') ||
+      catSet.has('ARRHYTHMIA_TDP') ||
+      rUp.includes('QT') ||
+      QT_PARTNER_KEYS.has(pKey) ||
+      pAtc.startsWith('C01B') ||
+      pAtc === 'C07AA07' ||
+      pAtc.startsWith('N05A');
+    const isNmbaContext =
+      catSet.has('NMBA_POTENTIATION') ||
+      rUp.includes('NMBA') ||
+      NMBA_PARTNER_KEYS.has(pKey) ||
+      pAtc.startsWith('M03AC') ||
+      pAtc.startsWith('M03AB');
+
+    if (isNmbaContext) {
+      // Makrolid/aminoglikozid/tetrasiklin yerine beta-laktam tercih edilir
+      return {
+        targetKey: 'clarithromycin',
+        targetNameTr: 'Klaritromisin',
+        alternativeBrand: 'LARGOPEN 1 G TABLET',
+        alternativeGeneric: 'Amoksisilin',
+        alternativeAtc: 'J01CA04',
+        alternativeLabelTr: "Amoksisilin'e Geç",
+        rationaleTr: 'NMBA blokajını potansiyalize etmez ve QTc uzatmaz'
+      };
+    }
+    if (isQtContext) {
+      return {
+        targetKey: 'clarithromycin',
+        targetNameTr: 'Klaritromisin',
+        alternativeBrand: 'LARGOPEN 1 G TABLET',
+        alternativeGeneric: 'Amoksisilin',
+        alternativeAtc: 'J01CA04',
+        alternativeLabelTr: "Amoksisilin'e Geç",
+        rationaleTr: 'QTc uzatmaz (Azitromisin de CredibleMeds Known QT riski taşır)'
+      };
+    }
+  }
+
+  // 2. Fluoksetin / Paroksetin -> Venlafaksin (SNRI!) YALNIZCA CYP2D6 ön-ilaç (tamoksifen/kodein)
+  //    uyarılarında geçerlidir; Serotonin Sendromu / MAOI / Linezolid / Tramadol / SSRI çiftlerinde KESİNLİKLE önerilmez!
+  if (targetKey === 'fluoxetine' || targetKey === 'paroxetine') {
+    const isSerotoninContext =
+      catSet.has('SEROTONIN_SYNDROME') ||
+      rUp.includes('SERO') ||
+      SEROTONERGIC_OR_MAOI_PARTNERS.has(pKey) ||
+      pAtc === 'J01XX08' ||
+      pAtc.startsWith('N06AF') ||
+      pAtc.startsWith('N06AG') ||
+      pAtc.startsWith('N04BD') ||
+      pAtc.startsWith('N06A') ||
+      pAtc === 'N02AX02';
+    if (isSerotoninContext) return null;
+    if (pKey && !CYP2D6_PRODRUG_PARTNERS.has(pKey) && !catSet.has('CYP2D6_PRODRUG')) {
+      return null;
+    }
+  }
+
+  // 3. Simvastatin / Atorvastatin -> Pravastatin, Siklosporin ile OATP1B1 majör etkileşimi nedeniyle
+  //    Siklosporin eşliğinde önerilmez (Fluvastatin düşük doz veya kesim değerlendirilir).
+  if (targetKey === 'simvastatin' || targetKey === 'atorvastatin') {
+    if (pKey === 'ciclosporin' || pKey === 'cyclosporine' || pAtc === 'L04AD01') {
+      return {
+        targetKey,
+        targetNameTr: base.targetNameTr,
+        alternativeBrand: 'LESCOL XL 80 MG TABLET',
+        alternativeGeneric: 'Fluvastatin',
+        alternativeAtc: 'C10AA04',
+        alternativeLabelTr: "Fluvastatin'e Geç",
+        rationaleTr: 'Siklosporinle CYP3A4/OATP1B1 etkileşimi en düşük statindir (AHA 2016)'
+      };
+    }
+  }
+
+  // 4. TMP-SMX -> Fosfomisin 3g saşe yalnızca komplike olmayan İYE / hiperkalemi bağlamında geçerlidir;
+  //    Metotreksat (PJP profilaksisi / sistemik enfeksiyon) ile otomatik tek-tık Fosfomisin önerilmez.
+  if (targetKey === 'trimethoprim_sulfamethoxazole') {
+    if (pKey === 'methotrexate' || pAtc === 'L01BA01' || pAtc === 'L04AX03') {
+      return null;
+    }
+  }
+
+  // 5. NSAİİ -> Parasetamol: Varfarin ile kronik yüksek doz parasetamol de INR artırabildiğinden
+  //    (PDDI D) otomatik tek-tık geçiş yerine düşük doz/izlem uyarısı gerekir — yalnızca kanama dışı / Triple Whammy bağlamında öner.
+  if (['diclofenac', 'ibuprofen', 'naproxen', 'dexketoprofen'].includes(targetKey)) {
+    if (pKey === 'warfarin' || pAtc === 'B01AA03') {
+      return null;
+    }
+  }
+
+  return base;
+}
+
 /**
- * Bir etkileşim çifti veya uyarısı için tek tıkla uygulanabilir CDS Hooks `suggestions[]` üretir.
+ * Bir etkileşim çifti veya uyarısı için bağlam-duyarlı, tek tıkla uygulanabilir CDS Hooks `suggestions[]` üretir.
  */
 export function buildCdsHookSuggestions(params: {
   cardId: string;
+  ruleId?: string;
+  interactionCategories?: string[];
   drugAKey?: string;
   drugABrand?: string;
   drugAAtc?: string;
@@ -219,10 +354,14 @@ export function buildCdsHookSuggestions(params: {
   const out: CdsHookActionSuggestion[] = [];
   const keyA = String(params.drugAKey || '').toLowerCase();
   const keyB = String(params.drugBKey || '').toLowerCase();
+  const atcA = String(params.drugAAtc || '').toUpperCase();
+  const atcB = String(params.drugBAtc || '').toUpperCase();
+  const ruleId = String(params.ruleId || params.cardId || '');
+  const categories = Array.isArray(params.interactionCategories) ? params.interactionCategories : [];
 
-  // 1. Güvenli Alternatife Geç önerisi (öncelikli eylem!)
-  const altA = SAFE_ALTERNATIVES_MAP[keyA];
-  const altB = SAFE_ALTERNATIVES_MAP[keyB];
+  // 1. Bağlam-duyarlı Güvenli Alternatife Geç önerisi (öncelikli eylem!)
+  const altA = selectContextSafeAlternative(keyA, keyB, atcB, ruleId, categories);
+  const altB = selectContextSafeAlternative(keyB, keyA, atcA, ruleId, categories);
   if (altA) {
     out.push({
       id: `${params.cardId}-switch-a`,
