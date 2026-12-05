@@ -1,6 +1,7 @@
 import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import {
   convertMasterToClinicalMonograph,
   renderMonographCardHTML,
@@ -59,16 +60,29 @@ assert.ok(!naxoderKub.poz.includes('güvenli elektronik imza'), 'D01AE22 KÜB Po
 assert.ok(!naxoderKub.yan?.includes('Şüpheli advers reaksiyonların raporlanması'), 'D01AE22 KÜB Yan Etkiler must be stripped of TÜFAM boilerplate');
 
 const kubDir = path.resolve(process.cwd(), 'public/data/kub');
-const shardFiles = fs.readdirSync(kubDir).filter(f => f.endsWith('.json'));
-assert.strictEqual(shardFiles.length, 14, 'Must have exactly 14 ATC-1 KÜB shard files');
+const kubShardsDir = path.join(kubDir, 'shards');
+const shardFiles = fs.readdirSync(kubShardsDir).filter(f => f.endsWith('.json.gz')).sort();
+assert.ok(shardFiles.length >= 75, `Must have >= 75 ATC-2 GZIP KÜB shard files (Found: ${shardFiles.length})`);
 let totalKubAtcs = 0;
+let sec44Total = 0;
+let sec46Total = 0;
+let sec45UntruncatedLong = 0;
 for (const sf of shardFiles) {
-  const rawTxt = fs.readFileSync(path.join(kubDir, sf), 'utf8');
+  const rawTxt = zlib.gunzipSync(fs.readFileSync(path.join(kubShardsDir, sf))).toString('utf8');
   assert.ok(!rawTxt.includes('güvenli elektronik imza ile imzalanmıştır'), `Shard ${sf} must contain ZERO EBYS signature artifacts`);
-  totalKubAtcs += Object.keys(JSON.parse(rawTxt)).length;
+  const parsed = JSON.parse(rawTxt) as Record<string, any>;
+  for (const rec of Object.values(parsed)) {
+    totalKubAtcs++;
+    if (rec.uyr) sec44Total++;
+    if (rec.geb) sec46Total++;
+    if ((rec.etk || '').length > 1600) sec45UntruncatedLong++;
+  }
 }
-assert.ok(totalKubAtcs >= 1150, `KÜB shards must cover >= 1,150 ATCs (Found: ${totalKubAtcs})`);
-console.log(`✓ All 14 KÜB shards verified (${totalKubAtcs} ATCs, 0 EBYS artifacts)`);
+assert.ok(totalKubAtcs >= 1200, `KÜB shards must cover >= 1,200 ATCs (Found: ${totalKubAtcs})`);
+assert.ok(sec44Total >= 1000, `Section 4.4 Özel Uyarılar must cover >= 1,000 ATCs (Found: ${sec44Total})`);
+assert.ok(sec46Total >= 1000, `Section 4.6 Gebelik/Laktasyon must cover >= 1,000 ATCs (Found: ${sec46Total})`);
+assert.ok(sec45UntruncatedLong >= 600, `Section 4.5 > 1,600 chars (untruncated) must cover >= 600 ATCs (Found: ${sec45UntruncatedLong})`);
+console.log(`✓ All ${shardFiles.length} ATC-2 GZIP KÜB shards verified (${totalKubAtcs} ATCs, 4.4: ${sec44Total}, 4.6: ${sec46Total}, 4.5>1600: ${sec45UntruncatedLong}, 0 EBYS artifacts)`);
 
 // 5. Test convertMasterToClinicalMonograph & 5-Tab Anti-Encyclopedia Render
 await ensureIcd10DictionaryReady();

@@ -652,20 +652,32 @@ export interface StaticAucrInhibitorInput {
   enzyme: 'CYP1A2' | 'CYP2C8' | 'CYP2C9' | 'CYP2C19' | 'CYP2D6' | 'CYP3A4';
   /** [I]u / Ki oranı (zayıf ≤0,25; orta 1–4; güçlü ≥10) */
   iOverKi: number;
+  /** Mekanizma-temelli inaktivasyon (MBI) katkı oranı (kinact * [I]u / (kdeg * (KI + [I]u))) */
+  mbiRatio?: number;
   label?: string;
+}
+
+export interface StaticAucrContextOptions {
+  /** Böbrekten değişmeden atılan fraksiyon (fe, 0–1; Yeung et al., CPT 2015) */
+  feRenal?: number;
+  /** Hasta eGFR değeri (mL/dk/1.73m²; normal referans 90) */
+  egfr?: number | null;
+  /** P-gp / OATP1B1 taşıyıcı inhibisyon çarpanı (varsayılan 1,0; P-gp inhibisyonu ~1,4–2,2×) */
+  transporterFactor?: number;
 }
 
 export interface StaticAucrResult {
   aucr: number;
   classification: 'NO_EFFECT' | 'WEAK' | 'MODERATE' | 'STRONG';
   isSamePathwayWeakGuardTriggered: boolean;
+  renalAmplificationApplied: boolean;
   recommendedTier: 'A' | 'B' | 'C' | 'D' | 'X';
   rationaleTr: string;
 }
 
 /**
- * ICH M12 & Isoherranen (2012) paralel yolak hiperbolik statik AUCR modeli:
- * AUCR = 1 / [ sum_k( fm_k / (1 + sum_j([I]_j / Ki_{k,j})) ) + (1 - sum_k(fm_k)) ]
+ * ICH M12 & Isoherranen (2012) paralel yolak hiperbolik statik AUCR modeli + Yeung (2015) renal fe/eGFR genişlemesi:
+ * AUCR = transporterFactor / [ sum_k( fm_k / (1 + sum_j([I]_j / Ki_{k,j} + mbi_{k,j})) ) + fe * clamp(eGFR/90, 0.08, 1) + f_other ]
  *
  * Scotcher (2026) aynı yolak zayıf inhibitör koruma kuralı: aynı tek enzime etkiyen
  * 3–4 zayıf inhibitörün (her biri [I]/Ki ≤ 0,25) birleşimi hiperbolik sıçrama yaratmaz (AUCR < 2,0)
@@ -673,33 +685,45 @@ export interface StaticAucrResult {
  */
 export function calculateStaticAucr(
   fmByEnzyme: Partial<Record<StaticAucrInhibitorInput['enzyme'], number>>,
-  inhibitors: StaticAucrInhibitorInput[]
+  inhibitors: StaticAucrInhibitorInput[],
+  options: StaticAucrContextOptions = {}
 ): StaticAucrResult {
   const totalFm = Object.values(fmByEnzyme).reduce((acc, v) => acc + (typeof v === 'number' ? v : 0), 0);
-  const clampedNonCyp = Math.max(0, 1 - totalFm);
+  const feRenal = Math.max(0, Math.min(1 - totalFm, Number(options.feRenal) || 0));
+  const clampedNonCypNonRenal = Math.max(0, 1 - totalFm - feRenal);
+
+  const egfrVal = typeof options.egfr === 'number' && Number.isFinite(options.egfr) ? options.egfr : null;
+  const renalScale = egfrVal !== null && feRenal > 0
+    ? Math.max(0.08, Math.min(1.0, egfrVal / 90))
+    : 1.0;
+  const renalAmplificationApplied = feRenal > 0 && egfrVal !== null && egfrVal < 60;
+
+  const transporterFactor = Math.max(1.0, Number(options.transporterFactor) || 1.0);
 
   const sumRatioByEnzyme: Record<string, number> = {};
   const affectedEnzymes = new Set<string>();
   for (const inh of inhibitors) {
-    const ratio = Math.max(0, Number(inh.iOverKi) || 0);
+    const ratio = Math.max(0, Number(inh.iOverKi) || 0) + Math.max(0, Number(inh.mbiRatio) || 0);
     if (ratio > 0) {
       sumRatioByEnzyme[inh.enzyme] = (sumRatioByEnzyme[inh.enzyme] || 0) + ratio;
       affectedEnzymes.add(inh.enzyme);
     }
   }
 
-  let effectiveClearanceFraction = clampedNonCyp;
+  let effectiveClearanceFraction = clampedNonCypNonRenal + feRenal * renalScale;
   for (const [enz, fm] of Object.entries(fmByEnzyme)) {
     const f = typeof fm === 'number' ? fm : 0;
     const sumR = sumRatioByEnzyme[enz] || 0;
     effectiveClearanceFraction += f / (1 + sumR);
   }
 
-  const aucr = effectiveClearanceFraction > 0 ? Number((1 / effectiveClearanceFraction).toFixed(2)) : 99;
+  const aucr = effectiveClearanceFraction > 0
+    ? Number(((1 / effectiveClearanceFraction) * transporterFactor).toFixed(2))
+    : 99;
 
   // Scotcher (2026) Koruması: Tüm inhibitörler tek aynı enzime etkiyen zayıf inhibitörlerse (<=0.25)
-  const allWeak = inhibitors.length > 0 && inhibitors.every(i => i.iOverKi <= 0.25);
-  const isSamePathwayWeakGuardTriggered = allWeak && affectedEnzymes.size === 1 && aucr < 2.0;
+  const allWeak = inhibitors.length > 0 && inhibitors.every(i => (i.iOverKi + (i.mbiRatio || 0)) <= 0.25);
+  const isSamePathwayWeakGuardTriggered = allWeak && affectedEnzymes.size === 1 && !renalAmplificationApplied && transporterFactor <= 1.0 && aucr < 2.0;
 
   let classification: StaticAucrResult['classification'] = 'NO_EFFECT';
   let recommendedTier: StaticAucrResult['recommendedTier'] = 'A';
@@ -714,16 +738,287 @@ export function calculateStaticAucr(
     recommendedTier = isSamePathwayWeakGuardTriggered ? 'B' : 'C';
   }
 
+  const renalNote = renalAmplificationApplied
+    ? `; Yeung (2015) KBH amplifikasyonu (fe=${Math.round(feRenal * 100)}%, eGFR=${Math.round(egfrVal!)} mL/dk)`
+    : '';
+  const transNote = transporterFactor > 1.0 ? `; taşıyıcı çarpanı=${transporterFactor.toFixed(2)}×` : '';
+
   const rationaleTr = isSamePathwayWeakGuardTriggered
     ? `Scotcher (2026) Aynı Yolak Koruması: ${inhibitors.length} zayıf inhibitör aynı tek CYP yolağında birikse de öngörülen AUCR=${aucr}× (<2,0×); kesintili X/D uyarısı üretilmez.`
-    : `ICH M12 / Isoherranen statik modeli: Öngörülen AUCR=${aucr}× (${classification}; etkilenen yolak sayısı=${affectedEnzymes.size}).`;
+    : `ICH M12 / Isoherranen statik modeli: Öngörülen AUCR=${aucr}× (${classification}; etkilenen yolak=${affectedEnzymes.size}${renalNote}${transNote}).`;
 
   return {
     aucr,
     classification,
     isSamePathwayWeakGuardTriggered,
+    renalAmplificationApplied,
     recommendedTier,
     rationaleTr
+  };
+}
+
+// ============================================================================
+// 4B. CANLI REÇETE AUCR ÖNGÖRÜCÜSÜ (ICH M12 / YEUNG 2015 / FDA CLINICAL DDI)
+// ============================================================================
+
+export interface LivePrescriptionAucrItem {
+  substrateKey: string;
+  substrateNameTr: string;
+  perpetratorsTr: string[];
+  aucr: number;
+  classification: StaticAucrResult['classification'];
+  recommendedTier: StaticAucrResult['recommendedTier'];
+  renalAmplified: boolean;
+  rationaleTr: string;
+}
+
+interface SubstratePkProfile {
+  fm: Partial<Record<StaticAucrInhibitorInput['enzyme'], number>>;
+  feRenal?: number;
+  pgpSensitive?: boolean;
+  oatp1b1Sensitive?: boolean;
+}
+
+const LIVE_SUBSTRATE_PK_PROFILES: Record<string, SubstratePkProfile> = {
+  midazolam: { fm: { CYP3A4: 0.92 } },
+  simvastatin: { fm: { CYP3A4: 0.85 }, oatp1b1Sensitive: true },
+  atorvastatin: { fm: { CYP3A4: 0.65 }, oatp1b1Sensitive: true },
+  tacrolimus: { fm: { CYP3A4: 0.88 }, pgpSensitive: true },
+  cyclosporine: { fm: { CYP3A4: 0.80 }, pgpSensitive: true },
+  everolimus: { fm: { CYP3A4: 0.85 }, pgpSensitive: true },
+  sirolimus: { fm: { CYP3A4: 0.88 }, pgpSensitive: true },
+  colchicine: { fm: { CYP3A4: 0.45 }, feRenal: 0.35, pgpSensitive: true },
+  apixaban: { fm: { CYP3A4: 0.35 }, feRenal: 0.27, pgpSensitive: true },
+  rivaroxaban: { fm: { CYP3A4: 0.36 }, feRenal: 0.36, pgpSensitive: true },
+  dabigatran: { fm: {}, feRenal: 0.80, pgpSensitive: true },
+  edoxaban: { fm: { CYP3A4: 0.10 }, feRenal: 0.50, pgpSensitive: true },
+  warfarin: { fm: { CYP2C9: 0.72, CYP3A4: 0.18 } },
+  phenytoin: { fm: { CYP2C9: 0.68, CYP2C19: 0.22 } },
+  diazepam: { fm: { CYP2C19: 0.55, CYP3A4: 0.35 } },
+  clozapine: { fm: { CYP1A2: 0.65, CYP3A4: 0.20 } },
+  repaglinide: { fm: { CYP2C8: 0.55, CYP3A4: 0.35 }, oatp1b1Sensitive: true },
+  metoprolol: { fm: { CYP2D6: 0.80 } },
+  carvedilol: { fm: { CYP2D6: 0.65, CYP2C9: 0.20 } },
+  oxycodone: { fm: { CYP3A4: 0.55, CYP2D6: 0.30 } },
+  ibrutinib: { fm: { CYP3A4: 0.92 } },
+  venetoclax: { fm: { CYP3A4: 0.88 }, pgpSensitive: true },
+  ribociclib: { fm: { CYP3A4: 0.80 } },
+  palbociclib: { fm: { CYP3A4: 0.78 } },
+  imatinib: { fm: { CYP3A4: 0.75 } },
+  nilotinib: { fm: { CYP3A4: 0.80 } },
+  dasatinib: { fm: { CYP3A4: 0.82 } },
+  citalopram: { fm: { CYP2C19: 0.45, CYP3A4: 0.35 } },
+  escitalopram: { fm: { CYP2C19: 0.50, CYP3A4: 0.30 } }
+};
+
+export function evaluateLivePrescriptionAucr(
+  resolvedConcepts: ResolvedRxConcept[],
+  ctx: { egfr?: number | null } = {}
+): LivePrescriptionAucrItem[] {
+  const systemic = resolvedConcepts.filter(c => !isLocalNonSystemicRoute(c.route));
+  if (systemic.length < 2) return [];
+
+  const results: LivePrescriptionAucrItem[] = [];
+  const enzList: Array<StaticAucrInhibitorInput['enzyme']> = ['CYP1A2', 'CYP2C8', 'CYP2C9', 'CYP2C19', 'CYP2D6', 'CYP3A4'];
+
+  for (const sub of systemic) {
+    const profile = LIVE_SUBSTRATE_PK_PROFILES[sub.canonicalKey];
+    if (!profile) continue;
+
+    const inhibitors: StaticAucrInhibitorInput[] = [];
+    const perps = new Set<string>();
+    let transporterFactor = 1.0;
+
+    for (const other of systemic) {
+      if (other.canonicalKey === sub.canonicalKey) continue;
+      for (const enz of enzList) {
+        if (!profile.fm[enz]) continue;
+        const lowEnz = enz.toLowerCase();
+        if (other.drugClasses.includes(`${lowEnz}_strong_inhibitor`)) {
+          inhibitors.push({ enzyme: enz, iOverKi: 12.0, label: other.displayNameTr });
+          perps.add(other.displayNameTr);
+        } else if (other.drugClasses.includes(`${lowEnz}_moderate_inhibitor`)) {
+          inhibitors.push({ enzyme: enz, iOverKi: 2.5, label: other.displayNameTr });
+          perps.add(other.displayNameTr);
+        } else if (other.drugClasses.includes(`${lowEnz}_weak_inhibitor`)) {
+          inhibitors.push({ enzyme: enz, iOverKi: 0.25, label: other.displayNameTr });
+          perps.add(other.displayNameTr);
+        }
+      }
+
+      if (profile.pgpSensitive && (other.drugClasses.includes('pgp_inhibitor') || other.drugClasses.includes('pgp_strong_inhibitor'))) {
+        transporterFactor = Math.max(transporterFactor, 1.55);
+        perps.add(other.displayNameTr);
+      }
+      if (profile.oatp1b1Sensitive && (other.drugClasses.includes('oatp1b1_inhibitor') || other.canonicalKey === 'cyclosporine' || other.canonicalKey === 'gemfibrozil')) {
+        transporterFactor = Math.max(transporterFactor, 2.2);
+        perps.add(other.displayNameTr);
+      }
+    }
+
+    if (inhibitors.length === 0 && transporterFactor <= 1.0) continue;
+
+    const calc = calculateStaticAucr(profile.fm, inhibitors, {
+      feRenal: profile.feRenal,
+      egfr: ctx.egfr,
+      transporterFactor
+    });
+
+    if (calc.aucr >= 1.5 && !calc.isSamePathwayWeakGuardTriggered) {
+      results.push({
+        substrateKey: sub.canonicalKey,
+        substrateNameTr: sub.displayNameTr,
+        perpetratorsTr: Array.from(perps),
+        aucr: calc.aucr,
+        classification: calc.classification,
+        recommendedTier: calc.recommendedTier,
+        renalAmplified: calc.renalAmplificationApplied,
+        rationaleTr: calc.rationaleTr
+      });
+    }
+  }
+
+  return results.sort((a, b) => b.aucr - a.aucr);
+}
+
+// ============================================================================
+// 4C. GERİATRİK İLAÇ YÜKÜ İNDEKSİ — DRUG BURDEN INDEX (DBI ≥ 65 YAŞ)
+// Hilmer SN et al., Arch Intern Med 2007; BMC Medicine 2026; PDS 2021
+// ============================================================================
+
+export interface GeriatricDbiDrugContribution {
+  canonicalKey: string;
+  displayNameTr: string;
+  category: 'ANTICHOLINERGIC' | 'SEDATIVE' | 'BOTH';
+  contribution: number;
+}
+
+export interface GeriatricDbiResult {
+  totalDbi: number;
+  anticholinergicDbi: number;
+  sedativeDbi: number;
+  isGeriatricPatient: boolean;
+  riskTier: 'LOW' | 'MODERATE' | 'HIGH';
+  contributors: GeriatricDbiDrugContribution[];
+  summaryTr: string;
+  recommendationTr: string;
+}
+
+interface DbiDrugSpec {
+  category: 'ANTICHOLINERGIC' | 'SEDATIVE' | 'BOTH';
+  /** Minimum etkili doz δ (mg/gün) — doz bilinmiyorsa standart D/δ = 1 => 0,50 katkı */
+  minEffectiveDailyMg: number;
+}
+
+const GERIATRIC_DBI_SPECS: Record<string, DbiDrugSpec> = {
+  amitriptyline: { category: 'BOTH', minEffectiveDailyMg: 25 },
+  clomipramine: { category: 'BOTH', minEffectiveDailyMg: 25 },
+  paroxetine: { category: 'ANTICHOLINERGIC', minEffectiveDailyMg: 20 },
+  clozapine: { category: 'BOTH', minEffectiveDailyMg: 50 },
+  olanzapine: { category: 'BOTH', minEffectiveDailyMg: 5 },
+  quetiapine: { category: 'BOTH', minEffectiveDailyMg: 50 },
+  chlorpromazine: { category: 'BOTH', minEffectiveDailyMg: 50 },
+  haloperidol: { category: 'SEDATIVE', minEffectiveDailyMg: 1 },
+  risperidone: { category: 'SEDATIVE', minEffectiveDailyMg: 1 },
+  hydroxyzine: { category: 'BOTH', minEffectiveDailyMg: 25 },
+  diphenhydramine: { category: 'BOTH', minEffectiveDailyMg: 25 },
+  pheniramine: { category: 'BOTH', minEffectiveDailyMg: 22.7 },
+  dimenhydrinate: { category: 'BOTH', minEffectiveDailyMg: 50 },
+  hyoscine: { category: 'ANTICHOLINERGIC', minEffectiveDailyMg: 20 },
+  oxybutynin: { category: 'ANTICHOLINERGIC', minEffectiveDailyMg: 5 },
+  diazepam: { category: 'SEDATIVE', minEffectiveDailyMg: 5 },
+  alprazolam: { category: 'SEDATIVE', minEffectiveDailyMg: 0.5 },
+  lorazepam: { category: 'SEDATIVE', minEffectiveDailyMg: 1 },
+  midazolam: { category: 'SEDATIVE', minEffectiveDailyMg: 7.5 },
+  zolpidem: { category: 'SEDATIVE', minEffectiveDailyMg: 5 },
+  trazodone: { category: 'SEDATIVE', minEffectiveDailyMg: 50 },
+  mirtazapine: { category: 'SEDATIVE', minEffectiveDailyMg: 15 },
+  morphine: { category: 'SEDATIVE', minEffectiveDailyMg: 10 },
+  oxycodone: { category: 'SEDATIVE', minEffectiveDailyMg: 10 },
+  fentanyl: { category: 'SEDATIVE', minEffectiveDailyMg: 0.6 },
+  codeine: { category: 'SEDATIVE', minEffectiveDailyMg: 30 },
+  tramadol: { category: 'SEDATIVE', minEffectiveDailyMg: 50 },
+  pregabalin: { category: 'SEDATIVE', minEffectiveDailyMg: 75 },
+  gabapentin: { category: 'SEDATIVE', minEffectiveDailyMg: 300 },
+  carbamazepine: { category: 'SEDATIVE', minEffectiveDailyMg: 200 },
+  phenobarbital: { category: 'SEDATIVE', minEffectiveDailyMg: 30 },
+  baclofen: { category: 'SEDATIVE', minEffectiveDailyMg: 15 },
+  tizanidine: { category: 'SEDATIVE', minEffectiveDailyMg: 4 }
+};
+
+/**
+ * Geriatrik İlaç Yükü İndeksi (DBI = Σ D / (δ + D)) hesaplar.
+ * Yaş ≥65 hastalarda DBI ≥1,0 orta-yüksek, DBI ≥2,0 kritik düşme/deliryum/kognitif kayıp riskini gösterir.
+ */
+export function calculateGeriatricDbi(
+  resolvedConcepts: ResolvedRxConcept[],
+  ageYears?: number | null
+): GeriatricDbiResult {
+  const systemic = resolvedConcepts.filter(c => !isLocalNonSystemicRoute(c.route));
+  const isGeriatricPatient = typeof ageYears === 'number' && Number.isFinite(ageYears) && ageYears >= 65;
+
+  const contributors: GeriatricDbiDrugContribution[] = [];
+  let anticholinergicDbi = 0;
+  let sedativeDbi = 0;
+  let totalDbi = 0;
+
+  for (const c of systemic) {
+    const spec = GERIATRIC_DBI_SPECS[c.canonicalKey];
+    let category: DbiDrugSpec['category'] | null = spec?.category || null;
+    if (!category) {
+      if (c.drugClasses.includes('anticholinergic')) category = 'ANTICHOLINERGIC';
+      else if (c.drugClasses.includes('benzodiazepine') || c.drugClasses.includes('opioid') || c.drugClasses.includes('cns_depressant')) category = 'SEDATIVE';
+    }
+    if (!category) continue;
+
+    // Marka/doz bilgisinden mg çözülebilirse D/(δ+D), yoksa standart erişkin dozu (D=δ -> 0,50) kullanılır
+    const rawStr = typeof c.rawInput === 'string'
+      ? c.rawInput
+      : `${(c.rawInput as Record<string, unknown>)?.brand || ''} ${(c.rawInput as Record<string, unknown>)?.dosage || ''}`;
+    const parsedMg = parseNumericMg(rawStr);
+    const delta = spec?.minEffectiveDailyMg || 10;
+    const doseRatio = parsedMg !== null && parsedMg > 0 && spec
+      ? Math.max(0.25, Math.min(4.0, parsedMg / delta))
+      : 1.0;
+    const contrib = Number((doseRatio / (1 + doseRatio)).toFixed(2));
+
+    contributors.push({
+      canonicalKey: c.canonicalKey,
+      displayNameTr: c.displayNameTr,
+      category,
+      contribution: contrib
+    });
+    totalDbi += contrib;
+    if (category === 'ANTICHOLINERGIC' || category === 'BOTH') anticholinergicDbi += contrib;
+    if (category === 'SEDATIVE' || category === 'BOTH') sedativeDbi += contrib;
+  }
+
+  totalDbi = Number(totalDbi.toFixed(2));
+  anticholinergicDbi = Number(anticholinergicDbi.toFixed(2));
+  sedativeDbi = Number(sedativeDbi.toFixed(2));
+
+  const riskTier: GeriatricDbiResult['riskTier'] =
+    totalDbi >= 2.0 ? 'HIGH' : (totalDbi >= 1.0 ? 'MODERATE' : 'LOW');
+
+  const summaryTr = contributors.length === 0
+    ? 'Geriatrik DBI: 0,00 (Antikolinerjik/sedatif yük yok)'
+    : `Geriatrik DBI: ${totalDbi.toFixed(2)} (${riskTier === 'HIGH' ? 'Yüksek Risk ≥2,0' : riskTier === 'MODERATE' ? 'Orta-Yüksek ≥1,0' : 'Düşük <1,0'} · ${contributors.length} ajan)`;
+
+  const recommendationTr = riskTier === 'HIGH'
+    ? 'DBI ≥2,0 (≥65 yaş): Düşme, kalça kırığı, deliryum ve hastane yatışı riski belirgin artmıştır (BMC Medicine 2026); antikolinerjik/sedatif ajanlarda kademeli deprescribing planlayınız.'
+    : riskTier === 'MODERATE'
+      ? 'DBI ≥1,0: Antikolinerjik ve sedatif yükü azaltmak için Beers/STOPP uyumlu daha düşük riskli alternatifleri değerlendiriniz.'
+      : 'Kümülatif antikolinerjik/sedatif yük düşük düzeydedir.';
+
+  return {
+    totalDbi,
+    anticholinergicDbi,
+    sedativeDbi,
+    isGeriatricPatient,
+    riskTier,
+    contributors,
+    summaryTr,
+    recommendationTr
   };
 }
 

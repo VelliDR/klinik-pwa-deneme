@@ -268,6 +268,8 @@ export function initPrescriptionModalController(onUpdateAllTabs?: () => void): v
         childPughScore: cpState?.score ?? null,
         meldScore: meldState?.score ?? null,
         diagnosis: inputPrintDiagnosis?.value || undefined,
+        admissionUnit: appState.safetyPrescription.admissionUnit || 'OUTPATIENT',
+        pgxProfile: appState.safetyPrescription.pgxProfile || null,
         recentDiscontinuedDrugs: appState.safetyPrescription.recentDiscontinuedDrugs || [],
         selectedSupplements: appState.safetyPrescription.selectedSupplements || [],
         isPerioperativeElective: Boolean(appState.safetyPrescription.isPerioperativeElective || appState.surgery?.asaPs)

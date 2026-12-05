@@ -156,6 +156,11 @@ export const appState: AppState = {
         selectedSupplements: [],
         supplementSafety: null,
         recentDiscontinuedDrugs: [],
+        admissionUnit: 'OUTPATIENT',
+        pgxProfile: {
+            cyp2d6: 'UNKNOWN_NM',
+            cyp2c19: 'UNKNOWN_NM'
+        },
         clinicalMonitoringOrders: [],
         overrideAuditLog: []
     },

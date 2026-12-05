@@ -170,6 +170,103 @@ function isSystemicConcept(c: ResolvedRxConcept): boolean {
 }
 
 /**
+ * Genişletilmiş ATC-tabanlı CredibleMeds QTdrugs Risk Haritası (SmPC'lerde atlanan QT ilaçlarını kapsar).
+ */
+export const CREDIBLEMEDS_EXTENDED_ATC_RISK: Record<string, 'KNOWN' | 'POSSIBLE' | 'CONDITIONAL'> = {
+  // Known Risk of TdP
+  C01BD01: 'KNOWN', // Amiodarone
+  C07AA07: 'KNOWN', // Sotalol
+  C01BA01: 'KNOWN', // Quinidine
+  C01BA02: 'KNOWN', // Procainamide
+  C01BA03: 'KNOWN', // Disopyramide
+  C01BC04: 'KNOWN', // Flecainide
+  C01BD07: 'KNOWN', // Dronedarone
+  N05AD01: 'KNOWN', // Haloperidol
+  N05AD08: 'KNOWN', // Droperidol
+  N05AA01: 'KNOWN', // Chlorpromazine
+  N05AG02: 'KNOWN', // Pimozide
+  N05AL01: 'KNOWN', // Sulpiride
+  N05AL05: 'KNOWN', // Amisulpride
+  N06AB04: 'KNOWN', // Citalopram
+  N06AB10: 'KNOWN', // Escitalopram
+  A04AA01: 'KNOWN', // Ondansetron
+  A03FA03: 'KNOWN', // Domperidone
+  J01FA01: 'KNOWN', // Erythromycin
+  J01FA09: 'KNOWN', // Clarithromycin
+  J01FA10: 'KNOWN', // Azithromycin
+  J01MA12: 'KNOWN', // Levofloxacin
+  J01MA14: 'KNOWN', // Moxifloxacin
+  J01MA02: 'KNOWN', // Ciprofloxacin
+  J02AC01: 'KNOWN', // Fluconazole
+  P01BA01: 'KNOWN', // Chloroquine
+  P01BA02: 'KNOWN', // Hydroxychloroquine
+  N07BC02: 'KNOWN', // Methadone
+  L01EA03: 'KNOWN', // Nilotinib
+  L01EF02: 'KNOWN', // Ribociclib
+  L01ED01: 'KNOWN', // Crizotinib
+  L01EX04: 'KNOWN', // Vandetanib
+  L01XX27: 'KNOWN', // Arsenic trioxide
+  N06DA02: 'KNOWN', // Donepezil
+  B01AC23: 'KNOWN', // Cilostazol
+  L01XX35: 'KNOWN', // Anagrelide
+  N05BB01: 'KNOWN', // Hydroxyzine
+  // Possible Risk of TdP
+  N05AH04: 'POSSIBLE', // Quetiapine
+  N05AX08: 'POSSIBLE', // Risperidone
+  N05AX12: 'POSSIBLE', // Aripiprazole
+  N05AX13: 'POSSIBLE', // Paliperidone
+  N06AX11: 'POSSIBLE', // Mirtazapine
+  N06AX16: 'POSSIBLE', // Venlafaxine
+  N06AA04: 'POSSIBLE', // Clomipramine
+  N06AA09: 'POSSIBLE', // Amitriptyline
+  L01EA02: 'POSSIBLE', // Dasatinib
+  L01EB04: 'POSSIBLE', // Osimertinib
+  L01EX01: 'POSSIBLE', // Sunitinib
+  L01EX02: 'POSSIBLE', // Sorafenib
+  L01EX03: 'POSSIBLE', // Pazopanib
+  L01EX08: 'POSSIBLE', // Lenvatinib
+  L04AD02: 'POSSIBLE', // Tacrolimus
+  J05AG03: 'POSSIBLE', // Efavirenz
+  // Conditional Risk of TdP (hipokalemi/bradikardi/yüksek doz/CYP inhibisyonu)
+  A02BC01: 'CONDITIONAL', // Omeprazole
+  A02BC02: 'CONDITIONAL', // Pantoprazole
+  A02BC03: 'CONDITIONAL', // Lansoprazole
+  A02BC05: 'CONDITIONAL', // Esomeprazole
+  C03CA01: 'CONDITIONAL', // Furosemide
+  C03AA03: 'CONDITIONAL', // Hydrochlorothiazide
+  C03BA11: 'CONDITIONAL', // Indapamide
+  A03FA01: 'CONDITIONAL', // Metoclopramide
+  A07DA03: 'CONDITIONAL', // Loperamide
+  N06AB03: 'CONDITIONAL', // Fluoxetine
+  N06AB06: 'CONDITIONAL', // Sertraline
+  N06AX05: 'CONDITIONAL', // Trazodone
+  N05AH03: 'CONDITIONAL', // Olanzapine
+  N05AH02: 'CONDITIONAL', // Clozapine
+  J02AC02: 'CONDITIONAL', // Itraconazole
+  J02AC03: 'CONDITIONAL', // Voriconazole
+  J02AC04: 'CONDITIONAL'  // Posaconazole
+};
+
+export function getCredibleMedsQtRiskForConcept(c: ResolvedRxConcept): 'KNOWN' | 'POSSIBLE' | 'CONDITIONAL' | null {
+  if (c.drugClasses.includes('qt_prolonging_known')) return 'KNOWN';
+  for (const code of c.atcCodes || []) {
+    const hit = CREDIBLEMEDS_EXTENDED_ATC_RISK[code.toUpperCase()];
+    if (hit === 'KNOWN') return 'KNOWN';
+  }
+  if (c.drugClasses.includes('qt_prolonging_possible')) return 'POSSIBLE';
+  for (const code of c.atcCodes || []) {
+    const hit = CREDIBLEMEDS_EXTENDED_ATC_RISK[code.toUpperCase()];
+    if (hit === 'POSSIBLE') return 'POSSIBLE';
+  }
+  if (c.drugClasses.includes('qt_prolonging_conditional')) return 'CONDITIONAL';
+  for (const code of c.atcCodes || []) {
+    const hit = CREDIBLEMEDS_EXTENDED_ATC_RISK[code.toUpperCase()];
+    if (hit === 'CONDITIONAL') return 'CONDITIONAL';
+  }
+  return null;
+}
+
+/**
  * Doğrulanmış Tisdale QTc Risk Skoru (Tisdale et al., Circ Cardiovasc Qual Outcomes 2013)
  */
 export function calculateTisdaleQtcScore(
@@ -177,12 +274,11 @@ export function calculateTisdaleQtcScore(
   ctx: PatientSafetyContext = {}
 ): TisdaleQtcScoreResult {
   const systemic = resolvedConcepts.filter(isSystemicConcept);
-  const knownQt = systemic.filter(c => c.drugClasses.includes('qt_prolonging_known'));
-  const otherQt = systemic.filter(
-    c =>
-      !c.drugClasses.includes('qt_prolonging_known') &&
-      (c.drugClasses.includes('qt_prolonging_possible') || c.drugClasses.includes('qt_prolonging_conditional'))
-  );
+  const knownQt = systemic.filter(c => getCredibleMedsQtRiskForConcept(c) === 'KNOWN');
+  const otherQt = systemic.filter(c => {
+    const r = getCredibleMedsQtRiskForConcept(c);
+    return r === 'POSSIBLE' || r === 'CONDITIONAL';
+  });
   const bradyAgents = systemic.filter(c => c.drugClasses.includes('bradycardia_agent'));
   const hasLoopDiuretic = systemic.some(c => c.drugClasses.includes('loop_diuretic') || c.canonicalKey === 'furosemide');
 
@@ -996,6 +1092,265 @@ export function evaluateClinicalStackingAndCypRules(
       involvedDrugs: involved,
       alertClass: 'warning',
       badgeLabel: '⚠️ CYP2C9 HİPOGLİSEMİ (D)'
+    });
+  }
+
+  // =========================================================================
+  // 8. FAZ 6 YÜKSEK RİSKLİ BRANŞ & ÇOKLU YOLAK KURALLARI
+  //    (EJCP 2022 Beta-Bloker, PMC7417902 3-İlaçlı DOAC/CNI, Onkoloji TKI/PPİ,
+  //     Kapesitabin+Varfarin, Transplant mTOR, HCV Sofosbuvir+Amiodaron)
+  // =========================================================================
+
+  // 8a. CYP2D6 Bağımlı Beta-Bloker (Metoprolol / Karvedilol / Nebivolol) + Güçlü CYP2D6 İnhibitörü (EJCP 2022, PMID: 35871665)
+  const cyp2d6BetaBlockers = systemic.filter(c =>
+    ['metoprolol', 'carvedilol', 'nebivolol', 'propranolol'].includes(c.canonicalKey)
+  );
+  if (cyp2d6BetaBlockers.length > 0 && strongCyp2d6.length > 0) {
+    const isElderly = ageYears !== null && ageYears >= 65;
+    alerts.push({
+      ruleId: 'CYP2D6_METOPROLOL_FALL_001',
+      tier: 2,
+      alertTier: 'TIER_2_SOFT_STOP',
+      alertLevel: 'SOFT_STOP_WARNING',
+      alertTitle: `BRADİKARDİ & DÜŞME YARALANMASI RİSKİ: ${cyp2d6BetaBlockers.map(b => b.displayNameTr).join(' / ')} + Güçlü CYP2D6 İnhibitörü`,
+      message: `${strongCyp2d6.map(i => i.displayNameTr).join(' / ')}, ${cyp2d6BetaBlockers.map(b => b.displayNameTr).join(' / ')} klirensini (CYP2D6) %60–80 bloke ederek plazma maruziyetini 3–5 kat artırır; semptomatik bradikardi, ortostatik hipotansiyon ve düşmeye bağlı yaralanma riski anlamlı yükselir (OR 2,73; EJCP 2022).${isElderly ? ' ≥65 yaş geriatrik hastada senkop ve kalça kırığı riski yüksek!' : ''}`,
+      mechanism: 'Güçlü CYP2D6 inhibisyonu (veya fenokonversiyon) sonucu beta-bloker ilk-geçiş metabolizmasının çökmesi.',
+      clinicalSeverity: 'MAJOR',
+      interruptive: true,
+      blocksConfirmation: false,
+      evidenceLevel: 'Büyük Kohort & Klinik PK (EJCP 2022, PMID: 35871665; FDA Clinical DDI Table)',
+      guidelineSource: 'Bahar et al., Eur J Clin Pharmacol 2022 (PMID: 35871665); FDA CYP2D6 DDI Table',
+      recommendations: [
+        'Metoprolol/Karvedilol yerine CYP2D6 bağımsız Bisoprolol (CONCOR) veya Atenolol (TENSİNOR) tercih ediniz.',
+        'Birlikte kullanım zorunluysa beta-bloker dozunu %50 azaltıp kalp hızı (<55/dk) ve ortostatik tansiyonu yakından izleyiniz.'
+      ],
+      involvedDrugs: [...cyp2d6BetaBlockers.map(toRef), ...strongCyp2d6.map(toRef)],
+      alertClass: 'warning',
+      badgeLabel: '⚠️ CYP2D6 BETA-BLOKER DÜŞME (D)'
+    });
+  }
+
+  // 8b. 3-İlaçlı Çift-Yolak (Dual-Pathway) DOAC / CNI / Kolşisin Kuralı (PMC7417902)
+  // Tekil bir çiftte sadece orta CYP3A4 veya sadece P-gp inhibisyonu görünen 2 FARKLI inhibitörün
+  // aynı anda bir CYP3A4 + P-gp substratı (Apiksaban, Rivaroksaban, Takrolimus, Siklosporin, Everolimus, Sirolimus, Kolşisin) ile verilmesi!
+  const dualPathwaySubstrates = systemic.filter(c =>
+    ['apixaban', 'rivaroxaban', 'tacrolimus', 'cyclosporine', 'everolimus', 'sirolimus', 'colchicine'].includes(c.canonicalKey)
+  );
+  const cyp3a4InhsAll = [
+    ...inhibitorsByEnzyme.CYP3A4.map(x => x.concept)
+  ];
+  const pgpInhsAll = systemic.filter(c =>
+    c.drugClasses.includes('pgp_inhibitor') || c.drugClasses.includes('pgp_strong_inhibitor')
+  );
+
+  for (const sub of dualPathwaySubstrates) {
+    const cypPerps = cyp3a4InhsAll.filter(p => p.canonicalKey !== sub.canonicalKey);
+    const pgpPerps = pgpInhsAll.filter(p => p.canonicalKey !== sub.canonicalKey);
+    // İki FARKLI inhibitörün ayrı ayrı CYP3A4 ve P-gp yolaklarını kapatması (3-ilaçlı kümülatif etkileşim!)
+    const distinctPairFound = cypPerps.some(cp => pgpPerps.some(pp => pp.canonicalKey !== cp.canonicalKey));
+    if (distinctPairFound) {
+      const allPerps = Array.from(new Map([...cypPerps, ...pgpPerps].map(p => [p.canonicalKey, p])).values());
+      const isCritical =
+        (egfr !== null && egfr < 50) ||
+        ['colchicine', 'tacrolimus', 'cyclosporine', 'everolimus', 'sirolimus'].includes(sub.canonicalKey) ||
+        cypPerps.some(p => p.drugClasses.includes('cyp3a4_strong_inhibitor'));
+
+      alerts.push({
+        ruleId: `DUAL_PATHWAY_CYP3A4_PGP_${sub.canonicalKey.toUpperCase()}`,
+        tier: isCritical ? 1 : 2,
+        alertTier: isCritical ? 'TIER_1_HARD_STOP' : 'TIER_2_SOFT_STOP',
+        alertLevel: isCritical ? 'HARD_STOP_CONTRAINDICATION' : 'SOFT_STOP_WARNING',
+        alertTitle: `3-İLAÇLI ÇİFT-YOLAK BLOKAJI (CYP3A4 + P-gp): ${sub.displayNameTr}`,
+        message: `${sub.displayNameTr} hem CYP3A4 hem de P-glikoprotein (P-gp) ile elimine edilir. Reçetede iki ayrı inhibitör (${allPerps.map(p => p.displayNameTr).join(' + ')}) iki paralel kaçış yolağını eşzamanlı kapatarak ikili tarayıcıların atladığı kümülatif toksisite/majör kanama riski oluşturur (PMC7417902).${egfr !== null && egfr < 50 ? ` eGFR ${egfr} mL/dk nedeniyle kritik düzeye yükseltildi!` : ''}`,
+        mechanism: 'Eşzamanlı hepatik/enterik CYP3A4 inhibisyonu + P-gp efluks blokajı (3-ilaçlı kümülatif kombinasyon; klasik çift-tabanlı DDI motorlarında kör nokta).',
+        clinicalSeverity: isCritical ? 'CRITICAL' : 'MAJOR',
+        interruptive: true,
+        blocksConfirmation: isCritical,
+        evidenceLevel: 'Klinik Farmakokinetik & EHRA 2021 / PMC7417902 Çoklu-Yolak Analizi',
+        guidelineSource: 'EHRA 2021 DOAC Guide; PMC7417902 Dual CYP3A4/P-gp DDI; FDA Clinical DDI Table',
+        recommendations: [
+          'En az bir inhibitörü CYP3A4/P-gp etkileşimsiz bir alternatifle değiştiriniz.',
+          sub.canonicalKey === 'colchicine'
+            ? 'Böbrek/karaciğer yetmezliğinde bu kombinasyon ölümcül kolşisin toksisitesi nedeniyle KESİNLİKLE KONTRENDİKEDİR.'
+            : 'Zorunlu eşzamanlı kullanımda doz azaltımı ve yakın kanama (Hemoglobin LOINC 718-7) veya TDM vadi düzeyi izlemi yapınız.'
+        ],
+        involvedDrugs: [toRef(sub), ...allPerps.map(toRef)],
+        alertClass: isCritical ? 'danger' : 'warning',
+        badgeLabel: isCritical ? '🚨 3-İLAÇLI CYP3A4+P-gp (X)' : '⚠️ 3-İLAÇLI CYP3A4+P-gp (D)'
+      });
+    }
+  }
+
+  // 8c. Gastrik pH Bağımlı Oral Antineoplastik (TKI) + PPİ (Carollo 2024; Bossaer 2022)
+  // NOT: İmatinib ve Ponatinib pH-bağımlı DEĞİLDİR (negatif kontrol) -> sadece `gastric_ph_dependent_tki` etiketliler!
+  const phDependentTkis = getSysClass('gastric_ph_dependent_tki');
+  const activePpisAll = systemic.filter(c =>
+    c.drugClasses.includes('ppi') || c.atcCodes.some(a => a.startsWith('A02BC'))
+  );
+  if (phDependentTkis.length > 0 && activePpisAll.length > 0) {
+    const isHardContra = phDependentTkis.some(t => ['dasatinib', 'erlotinib', 'acalabrutinib', 'atazanavir'].includes(t.canonicalKey));
+    alerts.push({
+      ruleId: 'ONC_TKI_GASTRIC_PH_PPI_001',
+      tier: isHardContra ? 1 : 2,
+      alertTier: isHardContra ? 'TIER_1_HARD_STOP' : 'TIER_2_SOFT_STOP',
+      alertLevel: isHardContra ? 'HARD_STOP_CONTRAINDICATION' : 'SOFT_STOP_WARNING',
+      alertTitle: `ONKOLOJİ / ANTİVİRAL EMİLİM KAYBI (Gastrik pH): ${phDependentTkis.map(t => t.displayNameTr).join(' / ')} + PPİ`,
+      message: `${activePpisAll.map(p => p.displayNameTr).join(' / ')} gastrik pH'ı 24 saat boyunca yükselterek ${phDependentTkis.map(t => t.displayNameTr).join(' / ')} çözünürlüğünü ve sistemik EAA'sını %40–75 düşürür; progresyonsuz sağkalım (PFS) kaybı ve onkolojik/virolojik tedavi başarısızlığına yol açar (Carollo 2024; Bossaer 2022). Not: Pantoprazol dahil TÜM PPİ'ler aynı pH kaybını yapar ve 2–4 saat aralık bırakmak PPİ için ETKİSİZDİR!`,
+      mechanism: 'Asidik ortamda çözünen zayıf baz oral TKI/atazanavir moleküllerinin kalıcı gastrik pH yükselmesiyle malabsorpsiyonu.',
+      clinicalSeverity: isHardContra ? 'CRITICAL' : 'MAJOR',
+      interruptive: true,
+      blocksConfirmation: isHardContra,
+      evidenceLevel: 'FDA Onkoloji Etiketi + Carollo (2024) & Bossaer (2022) TKI-PPİ Değerlendirmesi',
+      guidelineSource: 'FDA Sprycel/Tarceva/Calquence/Tasigna SPL; Carollo et al., 2024; Bossaer et al., 2022',
+      recommendations: [
+        'PPİ kullanım endikasyonunu yeniden değerlendirin ve mümkünse PPİ\'yi kesin.',
+        'Asit baskılama zorunluysa PPİ yerine kısa etkili H2RA (Famotidin: TKI\'den 2 saat sonra veya 10 saat önce) veya antasit (≥2 saat aralıklı) kullanınız.'
+      ],
+      involvedDrugs: [...phDependentTkis.map(toRef), ...activePpisAll.map(toRef)],
+      alertClass: isHardContra ? 'danger' : 'warning',
+      badgeLabel: isHardContra ? '⛔ TKI + PPİ EMİLİM KAYBI (X)' : '⚠️ TKI + PPİ EMİLİM KAYBI (D)'
+    });
+  }
+
+  // 8d. Kapesitabin + Varfarin (FDA Kara Kutu Uyarısı — Gecikmiş Fatal INR Sıçraması)
+  if (hasSys('capecitabine') && hasSys('warfarin')) {
+    alerts.push({
+      ruleId: 'ONC_CAPECITABINE_WARFARIN_001',
+      tier: 1,
+      alertTier: 'TIER_1_HARD_STOP',
+      alertLevel: 'HARD_STOP_CONTRAINDICATION',
+      alertTitle: 'FDA KARA KUTU UYARISI: Kapesitabin + Varfarin (Gecikmiş Fatal Kanama)',
+      message: 'Kapesitabin (5-FU ön-ilacı) hepatik CYP2C9 ekspresyonunu baskılayarak tedavi başlangıcından günler–haftalar sonra dahi (hatta kapesitabin kesildikten 1 ay sonrasına dek) INR\'de 2–5 kat sıçrama ve ölümcül kanamaya yol açar.',
+      mechanism: '5-florourasil aracılı CYP2C9 transkripsiyon baskılanması ile S-varfarin klirensinin çökmesi.',
+      clinicalSeverity: 'CRITICAL',
+      interruptive: true,
+      blocksConfirmation: true,
+      evidenceLevel: 'FDA Xeloda Boxed Warning; TİTCK Kapesitabin KÜB Bölüm 4.4/4.5',
+      guidelineSource: 'OpenFDA Capecitabine Boxed Warning; Bossaer et al., 2022',
+      recommendations: [
+        'Onkoloji hastasında Varfarin yerine düşük molekül ağırlıklı heparin (Enoksaparin) veya onkoloji uyumlu DOAC geçişini değerlendiriniz.',
+        'Varfarin zorunluysa ilk 4 hafta boyunca haftada 2 kez INR (LOINC 6301-6) izleyip varfarin dozunu proaktif azaltınız.'
+      ],
+      involvedDrugs: [toRef(byKey.get('capecitabine')!), toRef(byKey.get('warfarin')!)],
+      alertClass: 'danger',
+      badgeLabel: '⛔ KARA KUTU: KAPESİTABİN + VARFARİN (X)'
+    });
+  }
+
+  // 8e. Oral Antineoplastik CYP3A4 Substratları + Güçlü CYP3A4 İnhibitörü veya Güçlü İndükleyicisi (Bossaer 2022)
+  const oncCyp3a4Subs = systemic.filter(c =>
+    c.drugClasses.includes('oral_antineoplastic') &&
+    c.drugClasses.includes('cyp3a4_substrate') &&
+    c.canonicalKey !== 'everolimus' // mTOR ayrı transplant kuralında
+  );
+  const strongCyp3a4Inducers = systemic.filter(c => c.drugClasses.includes('cyp3a4_strong_inducer'));
+
+  for (const onc of oncCyp3a4Subs) {
+    const inhHits = strongCyp3a4.filter(p => p.canonicalKey !== onc.canonicalKey);
+    const indHits = strongCyp3a4Inducers.filter(p => p.canonicalKey !== onc.canonicalKey);
+    if (inhHits.length > 0) {
+      const isX = ['venetoclax', 'ibrutinib', 'ribociclib', 'nilotinib'].includes(onc.canonicalKey);
+      alerts.push({
+        ruleId: `ONC_ORAL_CYP3A4_INH_${onc.canonicalKey.toUpperCase()}`,
+        tier: isX ? 1 : 2,
+        alertTier: isX ? 'TIER_1_HARD_STOP' : 'TIER_2_SOFT_STOP',
+        alertLevel: isX ? 'HARD_STOP_CONTRAINDICATION' : 'SOFT_STOP_WARNING',
+        alertTitle: `ONKOLOJİ KRİTİK TOKSİSİTE: ${onc.displayNameTr} + Güçlü CYP3A4 İnhibitörü`,
+        message: `${inhHits.map(i => i.displayNameTr).join(' / ')}, oral antineoplastik ${onc.displayNameTr} sistemik maruziyetini 3–24 kat artırarak tümör lizis sendromu (venetoklaks), fatal kanama/AF (ibrutinib), ağır nötropeni veya QTc/TdP (ribosiklib/nilotinib) riskini katlar.`,
+        mechanism: 'Oral TKI/hedefe yönelik ajanların yoğun intestinal ve hepatik CYP3A4 ilk-geçiş klirensinin bloke edilmesi.',
+        clinicalSeverity: isX ? 'CRITICAL' : 'MAJOR',
+        interruptive: true,
+        blocksConfirmation: isX,
+        evidenceLevel: 'FDA Onkoloji Etiketi & Bossaer (2022) Oral Antineoplastik DDI Kıyaslaması',
+        guidelineSource: 'OpenFDA Oncology SPL Sec. 4 & 7; Bossaer et al., J Oncol Pharm Pract 2022',
+        recommendations: [
+          'Güçlü CYP3A4 inhibitörünü etkileşimsiz alternatifle değiştiriniz (örn. Klaritromisin yerine Azitromisin/Amoksisilin).',
+          onc.canonicalKey === 'venetoclax'
+            ? 'Venetoklaks ramp-up fazında güçlü CYP3A4 inhibitörü KESİNLİKLE KONTRENDİKEDİR (fatal tümör lizis sendromu).'
+            : 'Alternatif yoksa onkoloji konsültasyonu ile FDA etiketindeki zorunlu %50–75 doz azaltımı ve EKG/CBC izlemi uygulayınız.'
+        ],
+        involvedDrugs: [toRef(onc), ...inhHits.map(toRef)],
+        alertClass: isX ? 'danger' : 'warning',
+        badgeLabel: isX ? '⛔ ONKOLOJİ + CYP3A4 İNH (X)' : '⚠️ ONKOLOJİ + CYP3A4 İNH (D)'
+      });
+    }
+    if (indHits.length > 0) {
+      alerts.push({
+        ruleId: `ONC_ORAL_CYP3A4_IND_${onc.canonicalKey.toUpperCase()}`,
+        tier: 2,
+        alertTier: 'TIER_2_SOFT_STOP',
+        alertLevel: 'SOFT_STOP_WARNING',
+        alertTitle: `ONKOLOJİ ETKİNLİK KAYBI: ${onc.displayNameTr} + Güçlü CYP3A4 İndükleyicisi`,
+        message: `${indHits.map(i => i.displayNameTr).join(' / ')}, ${onc.displayNameTr} plazma EAA düzeyini %60–90 düşürerek kanser progresyonuna ve tedavi başarısızlığına yol açar.`,
+        mechanism: 'PXR/CAR aracılı güçlü CYP3A4/P-gp indüksiyonu ile oral antineoplastik klirens artışı.',
+        clinicalSeverity: 'MAJOR',
+        interruptive: true,
+        blocksConfirmation: false,
+        evidenceLevel: 'FDA Onkoloji Etiketi & Bossaer (2022)',
+        guidelineSource: 'OpenFDA Oncology SPL Sec. 7; Bossaer et al., 2022',
+        recommendations: [
+          'Rifampisin, Karbamazepin, Fenitoin, Enzalutamid veya Apalutamid ile eşzamanlı kullanımdan kaçınınız; antiepileptik gerekiyorsa Levetirasetam seçiniz.'
+        ],
+        involvedDrugs: [toRef(onc), ...indHits.map(toRef)],
+        alertClass: 'warning',
+        badgeLabel: '⚠️ ONKOLOJİ ETKİNLİK KAYBI (D)'
+      });
+    }
+  }
+
+  // 8f. Transplant mTOR İnhibitörü (Everolimus / Sirolimus) + Güçlü CYP3A4 İnhibitörü / İndükleyicisi (Pehlivanli 2022)
+  const mtorInhs = getSysClass('mtor_inhibitor');
+  for (const mtor of mtorInhs) {
+    const inhHits = strongCyp3a4.filter(p => p.canonicalKey !== mtor.canonicalKey);
+    const indHits = strongCyp3a4Inducers.filter(p => p.canonicalKey !== mtor.canonicalKey);
+    if (inhHits.length > 0 || indHits.length > 0) {
+      const perps = [...inhHits, ...indHits];
+      const isInh = inhHits.length > 0;
+      alerts.push({
+        ruleId: `TRANSPLANT_MTOR_CYP3A4_${mtor.canonicalKey.toUpperCase()}`,
+        tier: 1,
+        alertTier: 'TIER_1_HARD_STOP',
+        alertLevel: 'HARD_STOP_CONTRAINDICATION',
+        alertTitle: `TRANSPLANT KRİTİK ETKİLEŞİM: ${mtor.displayNameTr} + ${isInh ? 'Güçlü CYP3A4 İnhibitörü' : 'Güçlü CYP3A4 İndükleyicisi'}`,
+        message: `${perps.map(p => p.displayNameTr).join(' / ')} eşliğinde ${mtor.displayNameTr} kan düzeyi ${isInh ? '5–15 kat yükselerek ağır nefrotoksisite, miyelosüpresyon ve fırsatçı enfeksiyona' : '%70–85 düşerek akut organ (allogreft) reddine'} yol açar (Pehlivanli 2022).`,
+        mechanism: 'mTOR inhibitörlerinin yüksek CYP3A4/P-gp bağımlı klirensinin bozulması.',
+        clinicalSeverity: 'CRITICAL',
+        interruptive: true,
+        blocksConfirmation: true,
+        evidenceLevel: 'FDA Rapamune/Certican Label; Pehlivanli et al., 2022 Böbrek Nakli DDI Analizi',
+        guidelineSource: 'OpenFDA Sirolimus/Everolimus SPL; Pehlivanli et al., 2022',
+        recommendations: [
+          'Kombinasyondan kaçınınız; zorunlu hallerde transplantasyon ekibi onayıyla günlük TDM vadi düzeyi takibi yapınız.'
+        ],
+        involvedDrugs: [toRef(mtor), ...perps.map(toRef)],
+        alertClass: 'danger',
+        badgeLabel: '⛔ TRANSPLANT mTOR + CYP3A4 (X)'
+      });
+    }
+  }
+
+  // 8g. Sofosbuvir (HCV DAA) + Amiodaron -> Fatal Semptomatik Bradikardi (FDA Safety Communication)
+  if (hasSys('sofosbuvir') && hasSys('amiodarone')) {
+    alerts.push({
+      ruleId: 'HCV_SOFOSBUVIR_AMIODARONE_001',
+      tier: 1,
+      alertTier: 'TIER_1_HARD_STOP',
+      alertLevel: 'HARD_STOP_CONTRAINDICATION',
+      alertTitle: 'ÖLÜMCÜL BRADİKARDİ / KARDİYAK ARREST: Sofosbuvir + Amiodaron',
+      message: 'Sofosbuvir içeren hepatit C rejimleri ile Amiodaronun eşzamanlı kullanımı (veya Amiodaron kesildikten sonraki ilk 3 ay içinde başlanması) ilk 24–48 saatte kalıcı pacemaker gerektiren ağır semptomatik bradikardi ve fatal kardiyak arreste yol açar.',
+      mechanism: 'Mekanizması tam aydınlatılamamakla birlikte P-gp/iyon kanalı düzeyinde sinerjistik SA düğüm baskılanması (FDA Drug Safety Communication).',
+      clinicalSeverity: 'CRITICAL',
+      interruptive: true,
+      blocksConfirmation: true,
+      evidenceLevel: 'FDA Drug Safety Communication & TİTCK Harvoni/Sovaldi KÜB Bölüm 4.4/4.5',
+      guidelineSource: 'FDA Sofosbuvir-Amiodarone Safety Communication; EASL HCV Guidelines',
+      recommendations: [
+        'Amiodaron alan hastada Sofosbuvir kombinasyonundan kaçınınız; alternatif antiaritmik veya alternatif HCV DAA rejimi değerlendiriniz.',
+        'Başka seçenek yoksa ilk 48 saat kesintisiz hastane içi telemetri ve ardından 2 hafta günlük nabız takibi zorunludur.'
+      ],
+      involvedDrugs: [toRef(byKey.get('sofosbuvir')!), toRef(byKey.get('amiodarone')!)],
+      alertClass: 'danger',
+      badgeLabel: '⛔ SOFOSBUVİR + AMİODARON (X)'
     });
   }
 

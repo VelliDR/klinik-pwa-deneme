@@ -12,6 +12,8 @@ import {
   findMonographForDrug,
   findMasterMonographForDrug,
   renderMonographCardHTML,
+  type ClinicalMonograph,
+  type MasterMonographRecord,
   type MonographLookupInput
 } from '../monographEngine';
 import { parseDrugStrength } from '../drugEngine';
@@ -34,7 +36,8 @@ import {
   ensurePddiMonographsReady,
   evaluatePddiMonographsForPrescription
 } from '../engines/pddiMonographEngine';
-import { loadKubForAtc } from '../engines/kubShardEngine';
+import { loadKubForAtc, type KubShardRecord } from '../engines/kubShardEngine';
+import type { AtcIcd10Profile } from '../types/clinical';
 import { openDrugEquivalentsModal } from './equivalentsModalController';
 import { appState } from '../state';
 
@@ -49,6 +52,17 @@ function escapeHtmlSafe(str: string): string {
 
 let currentModalCatalogDrug: NormalizedDrugRecord | null = null;
 let currentModalFallbackDrug: (MonographLookupInput & { rx?: string; barcode?: string; company?: string; kt?: string; kub?: string }) | null = null;
+let currentModalRenderState: {
+  monograph: ClinicalMonograph;
+  brand?: string;
+  master: MasterMonographRecord | null;
+  kub: KubShardRecord | null;
+  catalogDrug: NormalizedDrugRecord | null;
+  icdProfile: AtcIcd10Profile | null;
+  activeRxAlerts: DdiMatrixAlert[];
+  isCoreMonograph: boolean;
+  activeKubRoute?: string;
+} | null = null;
 let monographRequestSeq = 0;
 const boundDocuments = new WeakSet<Document>();
 
@@ -271,15 +285,28 @@ export async function openDrugMonographModal(
 
   if (monograph) {
     const isCore = !monograph.id.startsWith('master_');
-    bodyEl.innerHTML = renderMonographCardHTML(monograph, drug.brand || catalogDrug?.brand, {
+    currentModalRenderState = {
+      monograph,
+      brand: drug.brand || catalogDrug?.brand,
       master: masterRec,
       kub: kubRec,
+      catalogDrug,
+      icdProfile,
+      activeRxAlerts,
+      isCoreMonograph: isCore,
+      activeKubRoute: catalogDrug?.route
+    };
+    bodyEl.innerHTML = renderMonographCardHTML(monograph, currentModalRenderState.brand, {
+      master: masterRec,
+      kub: kubRec,
+      activeKubRoute: currentModalRenderState.activeKubRoute,
       catalogDrug,
       icdProfile,
       activeRxAlerts,
       isCoreMonograph: isCore
     });
   } else {
+    currentModalRenderState = null;
     bodyEl.innerHTML = renderFallbackOfflineDrugSummaryHTML(drug);
   }
 
@@ -350,6 +377,40 @@ export function initMonographModalController(): void {
         return;
       }
 
+      // Uygulama yolu KÜB değiştirici (ör. ORAL <-> IV_PARENTERAL <-> TOPICAL)
+      const routeBtn = target.closest('.btn-mono-kub-route') as HTMLButtonElement | null;
+      if (routeBtn && routeBtn.dataset.kubRoute && currentModalRenderState) {
+        const activeTabEl = bodyEl.querySelector<HTMLButtonElement>('.mono-tab-btn[aria-selected="true"]');
+        const activeTabKey = activeTabEl?.dataset.monoTab || 'ozet';
+        currentModalRenderState.activeKubRoute = routeBtn.dataset.kubRoute;
+        bodyEl.innerHTML = renderMonographCardHTML(currentModalRenderState.monograph, currentModalRenderState.brand, {
+          master: currentModalRenderState.master,
+          kub: currentModalRenderState.kub,
+          activeKubRoute: currentModalRenderState.activeKubRoute,
+          catalogDrug: currentModalRenderState.catalogDrug,
+          icdProfile: currentModalRenderState.icdProfile,
+          activeRxAlerts: currentModalRenderState.activeRxAlerts,
+          isCoreMonograph: currentModalRenderState.isCoreMonograph
+        });
+        activateMonographTab(bodyEl, activeTabKey);
+        return;
+      }
+
+      // KÜB Bölüm Hızlı Atlama çipi (4.1 - 6.1)
+      const jumpBtn = target.closest('.btn-mono-kub-jump') as HTMLButtonElement | null;
+      if (jumpBtn && jumpBtn.dataset.jumpTab) {
+        activateMonographTab(bodyEl, jumpBtn.dataset.jumpTab);
+        const secId = jumpBtn.dataset.jumpSection;
+        if (secId) {
+          const secEl = bodyEl.querySelector<HTMLDetailsElement>(`.mono-kub-block[data-kub-section="${secId}"]`);
+          if (secEl) {
+            secEl.open = true;
+            secEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+        return;
+      }
+
       const expandBtn = target.closest('#btn-mono-ddi-expand') as HTMLButtonElement | null;
       if (expandBtn) {
         const extras = bodyEl.querySelectorAll<HTMLElement>('.mono-ddi-extra');
@@ -378,7 +439,63 @@ export function initMonographModalController(): void {
 
     bodyEl.addEventListener('input', (ev) => {
       const target = ev.target as HTMLInputElement | null;
-      if (!target || target.id !== 'input-mono-ddi-filter') return;
+      if (!target) return;
+
+      // 1. KÜB Tam Metin Canlı Arama & Eşleşen Bölümü Otomatik Açma
+      if (target.id === 'input-mono-kub-search') {
+        const rawQuery = target.value.trim();
+        const qNorm = rawQuery.replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr-TR');
+        const countBadge = bodyEl.querySelector<HTMLElement>('#badge-mono-kub-search-count');
+        const kubBlocks = bodyEl.querySelectorAll<HTMLDetailsElement>('.mono-kub-block');
+        let matchedBlocks = 0;
+        let firstMatchedTab: string | null = null;
+
+        kubBlocks.forEach(block => {
+          const textBox = block.querySelector<HTMLElement>('.mono-kub-text');
+          if (!textBox) return;
+          if (!textBox.dataset.rawKubText) {
+            textBox.dataset.rawKubText = textBox.textContent || '';
+          }
+          const orig = textBox.dataset.rawKubText;
+          if (!qNorm || qNorm.length < 2) {
+            textBox.textContent = orig;
+            block.classList.remove('ring-1', 'ring-sky-400/80');
+            return;
+          }
+          const origLower = orig.replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr-TR');
+          if (origLower.includes(qNorm)) {
+            matchedBlocks++;
+            block.open = true;
+            block.classList.add('ring-1', 'ring-sky-400/80');
+            if (!firstMatchedTab && block.dataset.kubTab) {
+              firstMatchedTab = block.dataset.kubTab;
+            }
+            const escapedPattern = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`(${escapedPattern})`, 'gi');
+            textBox.innerHTML = escapeHtmlSafe(orig).replace(re, '<mark class="bg-amber-400/35 text-amber-100 rounded px-0.5">$1</mark>');
+          } else {
+            textBox.textContent = orig;
+            block.classList.remove('ring-1', 'ring-sky-400/80');
+          }
+        });
+
+        if (countBadge) {
+          if (!qNorm || qNorm.length < 2) {
+            countBadge.classList.add('hidden');
+            countBadge.textContent = '';
+          } else {
+            countBadge.classList.remove('hidden');
+            countBadge.textContent = `${matchedBlocks} bölüm`;
+          }
+        }
+        if (firstMatchedTab) {
+          activateMonographTab(bodyEl, firstMatchedTab);
+        }
+        return;
+      }
+
+      // 2. Major DDI Etken Madde Mini Filtresi
+      if (target.id !== 'input-mono-ddi-filter') return;
       const q = target.value.trim().toLocaleLowerCase('tr-TR');
       const chips = bodyEl.querySelectorAll<HTMLElement>('.mono-ddi-chip');
       const expandBtn = bodyEl.querySelector<HTMLElement>('#btn-mono-ddi-expand');

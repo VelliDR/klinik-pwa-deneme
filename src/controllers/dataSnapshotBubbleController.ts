@@ -21,7 +21,8 @@ import {
 import {
   downloadOfflineDeepPack,
   getOfflineDeepPackStatus,
-  OFFLINE_DEEP_PACK_URLS
+  pauseOfflineDeepPackDownload,
+  requestPersistentStoragePermission
 } from '../pwa';
 import { escapeHtml } from '../utils/domUtils';
 
@@ -99,9 +100,18 @@ async function renderActivePopoverContent(): Promise<void> {
     if (!activePopoverEl || activePopoverEl.classList.contains('hidden')) return;
     const summary: OfflineDeepPackSummary = {
       cachedCount: packStatus.cachedCount,
-      totalCount: packStatus.totalCount || OFFLINE_DEEP_PACK_URLS.length,
+      totalCount: packStatus.totalCount || 86,
       isComplete: packStatus.isComplete,
-      isDownloading: isDeepPackDownloading
+      isDownloading: isDeepPackDownloading,
+      persisted: packStatus.persisted,
+      storageSupported: packStatus.storageSupported,
+      usageBytes: packStatus.usageBytes,
+      quotaBytes: packStatus.quotaBytes,
+      storedRawBytes: packStatus.storedRawBytes,
+      archiveRawBytes: packStatus.archiveRawBytes,
+      archiveGzipBytes: packStatus.archiveGzipBytes,
+      totalAtcs: packStatus.totalAtcs,
+      archivedPdfDocuments: packStatus.archivedPdfDocuments
     };
     activePopoverEl.innerHTML = renderDataSnapshotPopoverHTML(manifest, activeFocus, summary);
 
@@ -135,10 +145,10 @@ export async function openPriceDateBubble(
   activeFocus = focus;
   triggerEl.setAttribute('aria-expanded', 'true');
 
-  // Anlık senkron render -> gecikmesiz açılış, ardından CacheStorage durumuyla tazele
+  // Anlık senkron render -> gecikmesiz açılış, ardından IndexedDB/Kota durumuyla tazele
   popover.innerHTML = renderDataSnapshotPopoverHTML(getDataManifestSync(), focus, {
     cachedCount: 0,
-    totalCount: OFFLINE_DEEP_PACK_URLS.length,
+    totalCount: 86,
     isComplete: false,
     isDownloading: isDeepPackDownloading
   });
@@ -224,7 +234,30 @@ export function initDataSnapshotBubbleController(): void {
       return;
     }
 
-    // 2. İsteğe bağlı Tam Çevrimdışı KÜB & Monograf Paketi indiricisi
+    // 2a. Kalıcı Depolama İzni Talep Butonu (navigator.storage.persist)
+    const persistBtn = target.closest('#btn-request-persistent-storage') as HTMLButtonElement | null;
+    if (persistBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      persistBtn.disabled = true;
+      persistBtn.textContent = 'İsteniyor...';
+      void requestPersistentStoragePermission()
+        .finally(() => {
+          void renderActivePopoverContent();
+        });
+      return;
+    }
+
+    // 2b. Duraklatma butonu
+    const pauseBtn = target.closest('#btn-pause-offline-deep-pack') as HTMLButtonElement | null;
+    if (pauseBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      pauseOfflineDeepPackDownload();
+      return;
+    }
+
+    // 2c. İsteğe bağlı Tam Kesmesiz Çevrimdışı KÜB & Monograf Arşivi indiricisi (IndexedDB + Persist)
     const downloadBtn = target.closest('#btn-download-offline-deep-pack') as HTMLButtonElement | null;
     if (downloadBtn) {
       ev.preventDefault();
@@ -234,14 +267,21 @@ export function initDataSnapshotBubbleController(): void {
       downloadBtn.disabled = true;
       downloadBtn.textContent = 'İndiriliyor...';
       const statusEl = document.getElementById('text-offline-deep-pack-status');
-      void downloadOfflineDeepPack((done, total) => {
+      const barEl = document.getElementById('bar-offline-deep-pack-progress') as HTMLElement | null;
+      void downloadOfflineDeepPack((done, total, label, details) => {
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        const mbDone = details ? (details.storedRawBytes / (1024 * 1024)).toFixed(1) : '';
+        const mbTotal = details ? (details.totalRawBytes / (1024 * 1024)).toFixed(1) : '';
         if (statusEl) {
-          statusEl.textContent = `Çevrimdışı KÜB arşivi indiriliyor: ${done}/${total} dosya...`;
+          statusEl.textContent = `İndiriliyor: ${done}/${total} (%${pct})${mbDone && mbTotal ? ` • ${mbDone}/${mbTotal} MB` : ''} — ${label}`;
+        }
+        if (barEl) {
+          barEl.style.width = `${pct}%`;
         }
       })
         .catch(() => {
           if (statusEl) {
-            statusEl.textContent = 'Çevrimdışı KÜB arşivi indirilemedi; internet bağlantınızı kontrol ediniz.';
+            statusEl.textContent = 'Çevrimdışı KÜB arşivi indirilemedi; internet bağlantınızı kontrol edip kaldığınız yerden devam edebilirsiniz.';
           }
         })
         .finally(() => {

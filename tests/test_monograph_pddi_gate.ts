@@ -23,6 +23,7 @@ import assert from 'assert';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import {
   evaluatePddiMonographsForPrescription,
   lookupPddiMonograph,
@@ -122,18 +123,29 @@ class LocalKubIndex {
   private normalizedCorpusByAtc = new Map<string, string>();
   private rawCorpusByAtc = new Map<string, string>();
 
-  loadShard(letter: string): Record<string, KubShardEntry> {
-    const L = letter.toUpperCase();
-    const cached = this.shards.get(L);
+  loadShard(shardKey: string): Record<string, KubShardEntry> {
+    const key = shardKey.toUpperCase();
+    const cached = this.shards.get(key);
     if (cached) return cached;
-    const fp = path.join(KUB_DIR, `kub_${L}.json`);
-    if (!fs.existsSync(fp)) {
-      this.shards.set(L, {});
-      return {};
+
+    // 1. v3 ATC-2 .json.gz shard
+    const gzPath = path.join(KUB_DIR, 'shards', `kub_${key}.json.gz`);
+    if (fs.existsSync(gzPath)) {
+      const parsed = JSON.parse(zlib.gunzipSync(fs.readFileSync(gzPath)).toString('utf8')) as Record<string, KubShardEntry>;
+      this.shards.set(key, parsed);
+      return parsed;
     }
-    const parsed = JSON.parse(fs.readFileSync(fp, 'utf8')) as Record<string, KubShardEntry>;
-    this.shards.set(L, parsed);
-    return parsed;
+
+    // 2. Legacy ATC-1 fallback
+    const fp = path.join(KUB_DIR, `kub_${key.charAt(0)}.json`);
+    if (fs.existsSync(fp)) {
+      const parsed = JSON.parse(fs.readFileSync(fp, 'utf8')) as Record<string, KubShardEntry>;
+      this.shards.set(key, parsed);
+      return parsed;
+    }
+
+    this.shards.set(key, {});
+    return {};
   }
 
   getNormalizedCorpus(atcCode: string): string | null {
@@ -142,13 +154,32 @@ class LocalKubIndex {
     if (this.normalizedCorpusByAtc.has(atc)) {
       return this.normalizedCorpusByAtc.get(atc)!;
     }
-    const shard = this.loadShard(atc[0]);
+    const shard = this.loadShard(atc.slice(0, 3));
     const entry = shard[atc];
     if (!entry) return null;
+    const sectionKeys = [
+      'src', 'bil', 'frm', 'ind', 'end', 'poz', 'kon', 'uyr', 'etk', 'geb',
+      'arc', 'yan', 'ovr', 'pd', 'pk', 'fk', 'fd', 'pre', 'exc', 'iv', 'raf', 'amb', 'imh', 'yen'
+    ];
     const parts: string[] = [];
-    for (const key of ['src', 'end', 'poz', 'kon', 'uyr', 'etk', 'geb', 'yan', 'ovr', 'fk', 'fd']) {
+    for (const key of sectionKeys) {
       if (typeof entry[key] === 'string' && entry[key]) {
         parts.push(entry[key] as string);
+      }
+    }
+    // Çoklu rota varyantlarını ve Gahr (2022) jenerik farklarını da yerel kanıt gövdesine kat
+    if (entry.routes && typeof entry.routes === 'object') {
+      for (const rv of Object.values(entry.routes as Record<string, Record<string, unknown>>)) {
+        for (const key of sectionKeys) {
+          if (typeof rv[key] === 'string' && rv[key]) {
+            parts.push(rv[key] as string);
+          }
+        }
+      }
+    }
+    if (Array.isArray(entry.gdiff)) {
+      for (const d of entry.gdiff as Array<{ txt?: string }>) {
+        if (typeof d?.txt === 'string' && d.txt) parts.push(d.txt);
       }
     }
     const raw = parts.join('\n');
@@ -695,14 +726,19 @@ async function main(): Promise<void> {
   const strictErrors: string[] = [];
 
   // --------------------------------------------------------------------------
-  // KATMAN 1A: 14 YEREL TÜRKÇE KÜB SHARD EBYS / TÜFAM TEMİZLİK KİLİDİ
+  // KATMAN 1A: ATC-2 KESMESİZ TÜRKÇE KÜB SHARD EBYS / TÜFAM TEMİZLİK KİLİDİ
   // --------------------------------------------------------------------------
-  console.log('\n--- [SERT KAPI 1/4] 14 Yerel Türkçe KÜB Shard EBYS/TÜFAM Temizliği ---');
-  const kubFiles = fs.readdirSync(KUB_DIR).filter(f => /^kub_[A-Z]\.json$/.test(f)).sort();
-  assert.ok(kubFiles.length === 14, `14 KÜB shard bekleniyor (bulunan: ${kubFiles.length})`);
+  console.log('\n--- [SERT KAPI 1/4] ATC-2 Kesmesiz Türkçe KÜB Shard EBYS/TÜFAM Temizliği ---');
+  const kubShardsDir = path.join(KUB_DIR, 'shards');
+  const kubGzFiles = fs.existsSync(kubShardsDir)
+    ? fs.readdirSync(kubShardsDir).filter(f => /^kub_[A-Z0-9]+\.json\.gz$/.test(f)).sort()
+    : [];
+  assert.ok(kubGzFiles.length >= 75, `En az 75 ATC-2 GZIP KÜB shard bekleniyor (bulunan: ${kubGzFiles.length})`);
   let totalKubAtcs = 0;
-  for (const f of kubFiles) {
-    const shard = JSON.parse(fs.readFileSync(path.join(KUB_DIR, f), 'utf8')) as Record<string, KubShardEntry>;
+  for (const f of kubGzFiles) {
+    const shard = JSON.parse(
+      zlib.gunzipSync(fs.readFileSync(path.join(kubShardsDir, f))).toString('utf8')
+    ) as Record<string, KubShardEntry>;
     for (const [atc, rec] of Object.entries(shard)) {
       totalKubAtcs++;
       const serialized = JSON.stringify(rec);
@@ -712,7 +748,7 @@ async function main(): Promise<void> {
       }
     }
   }
-  console.log(`✓ ${kubFiles.length} KÜB shard (${totalKubAtcs} ATC) tarandı (EBYS/TÜFAM ihlali: ${strictErrors.length})`);
+  console.log(`✓ ${kubGzFiles.length} ATC-2 GZIP KÜB shard (${totalKubAtcs} ATC) tarandı (EBYS/TÜFAM ihlali: ${strictErrors.length})`);
 
   // --------------------------------------------------------------------------
   // KATMAN 1B: SERT KAPI — public/data/clinical_monographs.json (136 Çekirdek Monograf)

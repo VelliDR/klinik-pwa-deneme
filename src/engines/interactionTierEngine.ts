@@ -48,9 +48,18 @@ import {
   evaluateDiscontinuedWashoutAlerts,
   evaluateDoseThresholdRules,
   evaluateJanusmedRiskProfile,
+  evaluateLivePrescriptionAucr,
+  calculateGeriatricDbi,
   type DiscontinuedDrugEntry,
-  type JanusmedRiskProfileResult
+  type JanusmedRiskProfileResult,
+  type LivePrescriptionAucrItem,
+  type GeriatricDbiResult
 } from './advancedPharmacologyEngine';
+import {
+  evaluatePharmacogeneticsAndPhenoconversion,
+  type PatientPgxProfile,
+  type PgxEvaluationResult
+} from './pharmacogeneticsEngine';
 import type { DrugInputItem } from '../types/engines';
 
 export type AlertTierLevel =
@@ -88,7 +97,8 @@ export interface PatientSafetyContext {
   pregnancyWeeks?: number | null;
   diagnosis?: string | null;
   indication?: string | null;
-  admissionUnit?: string | null;
+  admissionUnit?: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT' | string | null;
+  pgxProfile?: PatientPgxProfile | null;
   history?: string[];
   recentDiscontinuedDrugs?: DiscontinuedDrugEntry[];
 }
@@ -137,6 +147,10 @@ export interface InteractionEvaluationResult {
   resolvedConcepts: ResolvedRxConcept[];
   tisdaleQtcScore?: TisdaleQtcScoreResult;
   janusmedProfile?: JanusmedRiskProfileResult;
+  liveAucrItems?: LivePrescriptionAucrItem[];
+  geriatricDbi?: GeriatricDbiResult;
+  pgxEvaluation?: PgxEvaluationResult;
+  activeClinicalSetting?: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT';
   suppressTyramineFoodWarning?: boolean;
   summaryMessage: string;
 }
@@ -1371,6 +1385,135 @@ export function evaluatePrescriptionInteractions(
   }
 
   const janusmedProfile = evaluateJanusmedRiskProfile(resolvedList);
+  const liveAucrItems = evaluateLivePrescriptionAucr(resolvedList, { egfr: patientContext.egfr ?? null });
+  const geriatricDbi = calculateGeriatricDbi(resolvedList, ageYears);
+
+  // =========================================================================
+  // --- FAZ 7A: FARMAKOGENETİK & FENOKONVERSİYON (KLOMP 2020 DDGI / CPIC) ---
+  // =========================================================================
+  const pgxEvaluation = evaluatePharmacogeneticsAndPhenoconversion(resolvedList, patientContext.pgxProfile);
+  if (pgxEvaluation.suppressedRedundantInhibitionPairs.length > 0) {
+    // Genetik PM hastada enzim zaten yok -> o enzimin inhibisyonuna dayalı mükerrer DDI uyarısını bastır, doğrudan CPIC PM kartı gösterilsin!
+    const supSet = new Set(
+      pgxEvaluation.suppressedRedundantInhibitionPairs.map(p => `${p.substrateKey}:${p.enzyme}`)
+    );
+    for (let idx = alerts.length - 1; idx >= 0; idx--) {
+      const al = alerts[idx];
+      const invKeys = (al.involvedDrugs || []).map(d => d.canonicalKey);
+      const is2d6InhRule =
+        al.ruleId === 'CYP2D6_METOPROLOL_FALL_001' ||
+        al.ruleId.startsWith('PRODRUG_CYP2D6_') ||
+        al.ruleId.startsWith('DDI_CYP2D6_');
+      const is2c19InhRule =
+        al.ruleId === 'DDI_CLOPIDOGREL_PPI_001' ||
+        al.ruleId.startsWith('DDI_CYP2C19_');
+
+      if (is2d6InhRule && invKeys.some(k => supSet.has(`${k}:CYP2D6`))) {
+        alerts.splice(idx, 1);
+      } else if (is2c19InhRule && invKeys.some(k => supSet.has(`${k}:CYP2C19`))) {
+        alerts.splice(idx, 1);
+      }
+    }
+  }
+  for (const pAlert of pgxEvaluation.alerts) {
+    if (!existingRuleIds.has(pAlert.ruleId)) {
+      existingRuleIds.add(pAlert.ruleId);
+      alerts.push(pAlert);
+    }
+  }
+
+  // =========================================================================
+  // --- FAZ 7B: SİMPİLİFY KLİNİK SERVİS PROFİLLERİ (BAKKER 2024 THE LANCET),
+  //             ÇİFT YÖNLÜ LAB BAĞLAMI (DUKE 2013) & ZAMAN/PRN/≤30G BAĞLAMI ---
+  // =========================================================================
+  const rawUnit = String(patientContext.admissionUnit || 'OUTPATIENT').trim().toUpperCase();
+  const activeClinicalSetting: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT' =
+    rawUnit === 'ICU' || rawUnit === 'YBU' || rawUnit === 'YBÜ'
+      ? 'ICU'
+      : rawUnit === 'EMERGENCY' || rawUnit === 'ACIL' || rawUnit === 'ED'
+        ? 'EMERGENCY'
+        : rawUnit === 'ONCOLOGY_TRANSPLANT' || rawUnit === 'ONCOLOGY' || rawUnit === 'TRANSPLANT'
+          ? 'ONCOLOGY_TRANSPLANT'
+          : 'OUTPATIENT';
+
+  // İlaç bazlı zamanlama / PRN / ≤30 gün yeni başlangıç bayraklarını oku
+  const hasNewStartLt30dOnTripleWhammy = validInputs.some(d => {
+    if (typeof d !== 'object' || d === null) return false;
+    return Boolean((d as Record<string, unknown>).isNewStartLt30d);
+  });
+  const prnBrandsLower = new Set(
+    validInputs
+      .filter(d => typeof d === 'object' && d !== null && Boolean((d as Record<string, unknown>).isPrn))
+      .map(d => String((d as Record<string, unknown>).brand || (d as Record<string, unknown>).name || '').toLowerCase())
+      .filter(Boolean)
+  );
+
+  // Çift yönlü Duke (2013) normal lab de-eskalasyonu (eGFR ≥90, yaş <60, K⁺ ≤4,3 -> rutin K+ uyarısını pasif izleme indir)
+  const egfrValForCtx = typeof patientContext.egfr === 'number' && !isNaN(patientContext.egfr) ? patientContext.egfr : null;
+  const isLowRiskNormalLabPatient =
+    egfrValForCtx !== null && egfrValForCtx >= 90 &&
+    ageYears !== null && ageYears < 60 &&
+    baselineK !== null && baselineK <= 4.3;
+
+  // SIMPLIFY (Bakker et al., Lancet 2024): YBÜ'de kesintisiz telemetri/ventilatör monitörizasyonu altında
+  // rutin sedasyon/hemodinami gürültü alarmları pasif izleme (Tier 3) indirilir; gerçek YBÜ Delphi Hard Stop'ları (Tier 1) ve pediyatrik alarmlar korunur!
+  const ICU_MONITORED_DEESCALATABLE_RULES = new Set([
+    'DDI_OPIOID_BZD_001',
+    'STACK_HEMO_CARDIODEP_001',
+    'STACK_ANESTHESIA_CNS_001',
+    'DDI_DOUBLE_WHAMMY_001',
+    'DDI_QT_POSSIBLE_001'
+  ]);
+
+  for (const al of alerts) {
+    // 1. Lapi (2013, BMJ PMID 23299846): Triple Whammy ilk ≤30 günde pik ABH riski (RR 1,82)
+    if (
+      hasNewStartLt30dOnTripleWhammy &&
+      (al.ruleId === 'DDI_TRIPLE_WHAMMY_001' || al.ruleId === 'DDI_DOUBLE_WHAMMY_001')
+    ) {
+      al.message += ' [Lapi 2013 BMJ — İlk ≤30 Gün Pik Riski: Kombinasyonun ilk 30 gününde akut böbrek hasarı (ABH) riski zirve yapar (RR 1,82); 7–14. günde kreatinin/eGFR ölçümü zorunludur.]';
+      al.badgeLabel = al.ruleId === 'DDI_TRIPLE_WHAMMY_001' ? '🚨 TRIPLE WHAMMY ≤30G PİK (RR 1,82)' : al.badgeLabel;
+    }
+
+    // 2. Duke (2013) Çift Yönlü Normal Lab De-eskalasyonu (Hard Stop K-tuzu/TMP-SMX asla düşürülmez)
+    if (
+      isLowRiskNormalLabPatient &&
+      al.tier === 2 &&
+      al.ruleId === 'DDI_HYPERKALEMIA_001'
+    ) {
+      al.tier = 3;
+      al.alertTier = 'TIER_3_MONITORING';
+      al.alertLevel = 'WARNING_MONITOR';
+      al.interruptive = false;
+      al.alertClass = 'yellow';
+      al.badgeLabel = '⚡ İZLEM (DUKE 2013 NORMAL LAB)';
+      al.message += ` [Duke 2013 Çift Yönlü Lab Bağlamı: eGFR ${egfrValForCtx} mL/dk (≥90), yaş ${Math.round(ageYears!)} (<60) ve K⁺ ${baselineK} mEq/L (≤4,3) nedeniyle kesintili uyarı pasif izleme indirildi.]`;
+    }
+
+    // 3. SIMPLIFY (Bakker 2024, The Lancet): YBÜ Sürekli Monitörizasyon Profili
+    if (
+      activeClinicalSetting === 'ICU' &&
+      al.tier === 2 &&
+      ICU_MONITORED_DEESCALATABLE_RULES.has(al.ruleId) &&
+      !(ageYears !== null && ageYears < 18)
+    ) {
+      al.tier = 3;
+      al.alertTier = 'TIER_3_MONITORING';
+      al.alertLevel = 'WARNING_MONITOR';
+      al.interruptive = false;
+      al.alertClass = 'yellow';
+      al.badgeLabel = '⚡ YBÜ MONİTÖRİZE (SIMPLIFY)';
+      al.message += ' [SIMPLIFY YBÜ Profili (Bakker 2024, Lancet): Kesintisiz YBÜ telemetri/SpO2/hemodinami izlemi altında kesintili uyarı pasif izleme alındı.]';
+    }
+
+    // 4. PRN / Lüzum Halinde Bağlam Notu (Tier 1 Hard Stop asla bastırılmaz!)
+    if (al.tier === 2 && prnBrandsLower.size > 0) {
+      const touchesPrn = (al.involvedDrugs || []).some(inv => prnBrandsLower.has(String(inv.raw || '').toLowerCase()));
+      if (touchesPrn) {
+        al.message += ' [PRN / Lüzum Halinde Notu: İlgili ilaç aralıklı (PRN) işaretlidir; sık/ardışık kullanımda kümülatif risk tam geçerlidir.]';
+      }
+    }
+  }
 
   // Sıralama: En yüksek ciddiyet (Tier 1 -> Tier 4) üstte
   alerts.sort((a, b) => a.tier - b.tier);
@@ -1414,6 +1557,10 @@ export function evaluatePrescriptionInteractions(
     resolvedConcepts: resolvedList,
     tisdaleQtcScore: stackingEval.tisdaleScore,
     janusmedProfile,
+    liveAucrItems,
+    geriatricDbi,
+    pgxEvaluation,
+    activeClinicalSetting,
     suppressTyramineFoodWarning: doseRules.suppressTyramineFoodWarning,
     summaryMessage
   };

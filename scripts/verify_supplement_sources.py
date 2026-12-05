@@ -17,6 +17,7 @@ Doğrulanan Kaynak Kanalları:
 """
 
 import glob
+import gzip
 import hashlib
 import html as html_lib
 import json
@@ -78,6 +79,12 @@ def fetch_json(url: str, timeout: int = 20) -> dict:
 
 def load_local_kub() -> dict:
     kub = {}
+    shard_gz_files = sorted(glob.glob(os.path.join(KUB_DIR, "shards", "kub_*.json.gz")))
+    if shard_gz_files:
+        for fp in shard_gz_files:
+            with gzip.open(fp, "rt", encoding="utf-8") as f:
+                kub.update(json.load(f))
+        return kub
     for fp in sorted(glob.glob(os.path.join(KUB_DIR, "kub_*.json"))):
         with open(fp, "r", encoding="utf-8") as f:
             kub.update(json.load(f))
@@ -187,8 +194,8 @@ RULE_VERIFIED_SOURCES = {
     ],
     "SUP_HDI_012": [
         ("TITCK_KUB", "N04BA02", "Bölüm 4.5",
-         r"demir sülfat veya demir glukonat ile birlikte kullanımın karbidopa ve levodopanın biyoyararlanımını azalttığını göstermiştir",
-         "TİTCK KÜB (N04BA02 Levodopa/Karbidopa): Oral demir tuzları karbidopa/levodopa biyoyararlanımını azaltır."),
+         r"Demir sülfat, levodopanın maksimum plazma konsantrasyonunu ve eğri altı alanını \(EAA\) %30-50 azaltır",
+         "TİTCK KÜB (N04BA02 Levodopa/Karbidopa): Demir sülfat levodopa Cmax ve EAA'sını %30–50 azaltır."),
         ("FDA_SPL", "015bc056-ee86-4006-ae7c-689b95e566f4", "CARBIDOPA/LEVODOPA", "Sec. 7 Drug Interactions",
          r"Iron salts can form chelates with levodopa and carbidopa and consequently reduce the bioavailability",
          "OpenFDA SPL (Levodopa/Karbidopa): Demir tuzları şelasyonla biyoyararlanımı düşürür."),

@@ -8,8 +8,16 @@
  */
 
 import { normalizeText, type NormalizedDrugRecord } from './db/titckIndexedDB';
+import {
+  getStoredMasterMonographs,
+  gunzipJson,
+  putStoredMasterMonographs
+} from './db/kubArchiveIndexedDB';
 import { formatTlPrice } from './drugEngine';
-import type { KubShardRecord } from './engines/kubShardEngine';
+import {
+  resolveKubForRoute,
+  type KubShardRecord
+} from './engines/kubShardEngine';
 import {
   translateFoodEntry,
   translateFoodMechanism,
@@ -398,6 +406,7 @@ export interface MasterMonographRecord {
 export interface MonographRenderContext {
   master?: MasterMonographRecord | null;
   kub?: KubShardRecord | null;
+  activeKubRoute?: string;
   catalogDrug?: NormalizedDrugRecord | null;
   icdProfile?: AtcIcd10Profile | null;
   atcProfile?: AtcPharmacologyProfile | null;
@@ -428,26 +437,90 @@ export async function ensureMasterMonographsReady(): Promise<Record<string, Mast
   }
 
   masterLoadingPromise = (async () => {
-    const candidatePaths = [
-      './data/clinical_monographs_master.json',
-      '/data/clinical_monographs_master.json',
-      'data/clinical_monographs_master.json'
-    ];
+    // 1. Önce kalıcı IndexedDB deposundan anlık çevrimdışı okuma
+    try {
+      const stored = await getStoredMasterMonographs<Record<string, MasterMonographRecord>>();
+      if (stored && stored.data && typeof stored.data === 'object' && Object.keys(stored.data).length > 0) {
+        masterCache = stored.data;
+        return masterCache;
+      }
+    } catch {
+      // IndexedDB erişilemiyorsa ağ yoluna geç
+    }
 
-    for (const p of candidatePaths) {
+    // 2. Önce GZIP sıkıştırılmış tam arşiv (.json.gz), sonra düz .json yedeği
+    if (typeof fetch !== 'undefined') {
+      const gzCandidates = [
+        './data/clinical_monographs_master.json.gz',
+        '/data/clinical_monographs_master.json.gz',
+        'data/clinical_monographs_master.json.gz'
+      ];
+      for (const p of gzCandidates) {
+        try {
+          const res = await fetch(p);
+          if (res && res.ok) {
+            const buf = await res.arrayBuffer();
+            const data = await gunzipJson<Record<string, MasterMonographRecord>>(buf);
+            if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+              masterCache = data;
+              void putStoredMasterMonographs(data, { rawBytes: buf.byteLength });
+              return masterCache;
+            }
+          }
+        } catch {
+          // Sonraki adayı dene
+        }
+      }
+
+      const candidatePaths = [
+        './data/clinical_monographs_master.json',
+        '/data/clinical_monographs_master.json',
+        'data/clinical_monographs_master.json'
+      ];
+
+      for (const p of candidatePaths) {
+        try {
+          const res = await fetch(p);
+          if (res && res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object') {
+              masterCache = data as Record<string, MasterMonographRecord>;
+              void putStoredMasterMonographs(masterCache);
+              return masterCache;
+            }
+          }
+        } catch {
+          // Sonraki adayı dene
+        }
+      }
+    }
+
+    // 3. Node.js / Test ortamı dosya sistemi yedeği
+    if (typeof process !== 'undefined' && process.versions && process.versions.node) {
       try {
-        const res = await fetch(p);
-        if (res && res.ok) {
-          const data = await res.json();
+        const fsMod = 'fs';
+        const pathMod = 'path';
+        const fs = await import(/* @vite-ignore */ fsMod);
+        const path = await import(/* @vite-ignore */ pathMod);
+        const gzFs = path.join(process.cwd(), 'public', 'data', 'clinical_monographs_master.json.gz');
+        if (fs.existsSync(gzFs)) {
+          const data = await gunzipJson<Record<string, MasterMonographRecord>>(fs.readFileSync(gzFs));
           if (data && typeof data === 'object') {
-            masterCache = data as Record<string, MasterMonographRecord>;
+            masterCache = data;
             return masterCache;
           }
         }
+        const jsonFs = path.join(process.cwd(), 'public', 'data', 'clinical_monographs_master.json');
+        if (fs.existsSync(jsonFs)) {
+          const data = JSON.parse(fs.readFileSync(jsonFs, 'utf8')) as Record<string, MasterMonographRecord>;
+          masterCache = data;
+          return masterCache;
+        }
       } catch {
-        // Sonraki adayı dene
+        // yoksay
       }
     }
+
     return {};
   })();
 
@@ -729,7 +802,11 @@ const CRITICAL_ALLERGEN_SET = new Set([
   'Sülfit / Metabisülfit'
 ]);
 
-function renderCollapsibleBlock(title: string, body: string, opts?: { badge?: string; open?: boolean; tone?: 'slate' | 'rose' | 'amber' | 'sky' }): string {
+function renderCollapsibleBlock(
+  title: string,
+  body: string,
+  opts?: { badge?: string; open?: boolean; tone?: 'slate' | 'rose' | 'amber' | 'sky'; sectionId?: string; tabKey?: string }
+): string {
   if (!body || !body.trim()) return '';
   const tone = opts?.tone || 'slate';
   const toneBorder = tone === 'rose'
@@ -746,9 +823,11 @@ function renderCollapsibleBlock(title: string, body: string, opts?: { badge?: st
     : tone === 'sky'
     ? 'text-sky-300'
     : 'text-slate-200';
+  const secAttr = opts?.sectionId ? ` data-kub-section="${escapeSafeHtml(opts.sectionId)}"` : '';
+  const tabAttr = opts?.tabKey ? ` data-kub-tab="${escapeSafeHtml(opts.tabKey)}"` : '';
 
   return `
-    <details class="rounded-lg border ${toneBorder} overflow-hidden group" ${opts?.open ? 'open' : ''}>
+    <details class="mono-kub-block rounded-lg border ${toneBorder} overflow-hidden group"${secAttr}${tabAttr} ${opts?.open ? 'open' : ''}>
       <summary class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden hover:bg-slate-800/40">
         <span class="flex items-center gap-2 text-[0.75rem] font-bold uppercase tracking-wide ${toneTitle}">
           <span>${escapeSafeHtml(title)}</span>
@@ -756,10 +835,32 @@ function renderCollapsibleBlock(title: string, body: string, opts?: { badge?: st
         </span>
         <span class="text-slate-400 text-[0.75rem] group-open:rotate-180 transition-transform">▾</span>
       </summary>
-      <div class="px-3 pb-3 pt-1 border-t border-slate-800/70 text-[0.8125rem] text-slate-200 leading-relaxed whitespace-pre-line max-h-64 overflow-y-auto">${escapeSafeHtml(body)}</div>
+      <div class="mono-kub-text px-3 pb-3 pt-1.5 border-t border-slate-800/70 text-[0.8125rem] text-slate-200 leading-relaxed whitespace-pre-line max-h-[28rem] overflow-y-auto">${escapeSafeHtml(body)}</div>
     </details>
   `;
 }
+
+const KUB_ROUTE_LABELS_TR: Record<string, string> = {
+  ORAL: 'Oral',
+  IV_PARENTERAL: 'IV / Parenteral',
+  TOPICAL: 'Topikal / Dermal',
+  OPHTHALMIC: 'Oftalmik (Göz)',
+  OTIC: 'Otik (Kulak)',
+  INHALATION: 'İnhalasyon',
+  NASAL: 'Nazal',
+  RECTAL_VAGINAL: 'Rektal / Vajinal',
+  PRIMARY: 'Birincil KÜB'
+};
+
+const KUB_SECTION_LABELS_TR: Record<string, string> = {
+  etk: '4.5 Etkileşimler',
+  kon: '4.3 Kontrendikasyonlar',
+  uyr: '4.4 Özel Uyarılar',
+  geb: '4.6 Gebelik/Laktasyon',
+  poz: '4.2 Pozoloji',
+  yan: '4.8 Yan Etkiler',
+  ovr: '4.9 Doz Aşımı'
+};
 
 function formatEgfrRangeLabel(egfrMin: number, egfrMax: number): string {
   const minVal = Number.isFinite(egfrMin) ? egfrMin : 0;
@@ -808,7 +909,9 @@ export function renderMonographCardHTML(
   context?: MonographRenderContext
 ): string {
   const master = context?.master || null;
-  const kub = context?.kub || null;
+  const rawKub = context?.kub || null;
+  const resolvedKubRoute = resolveKubForRoute(rawKub, context?.activeKubRoute);
+  const kub = resolvedKubRoute.effective;
   const catalogDrug = context?.catalogDrug || null;
   const icdProfile = context?.icdProfile || null;
   const activeRxAlerts = context?.activeRxAlerts || [];
@@ -1294,9 +1397,39 @@ export function renderMonographCardHTML(
     `
     : '';
 
-  const kubEtkHTML = kub?.etk ? renderCollapsibleBlock('Resmi TİTCK KÜB Etkileşimler (Bölüm 4.5)', kub.etk, { badge: 'Türkçe KÜB' }) : '';
+  const kubEtkHTML = kub?.etk
+    ? renderCollapsibleBlock('Resmi TİTCK KÜB Etkileşimler (Bölüm 4.5 — Kesmesiz)', kub.etk, { badge: 'Türkçe KÜB 4.5', sectionId: '4.5', tabKey: 'etkilesim' })
+    : '';
 
-  const interactionEmptyHTML = (!activeRxBannerHTML && !hasAnyKpi && !coreInteractionsHTML && !kubEtkHTML && !dupGroupHTML)
+  // Gahr (2022) Jenerikler Arası Ek Güvenlik / Etkileşim Uyarıları
+  const kubGenericDiffs = rawKub?.gdiff || [];
+  const kubGenericDiffHTML = kubGenericDiffs.length > 0
+    ? `
+      <details class="mono-kub-block rounded-lg border border-amber-700/60 bg-amber-950/20 overflow-hidden group" data-kub-section="gdiff" data-kub-tab="etkilesim">
+        <summary class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden hover:bg-amber-950/40">
+          <span class="flex items-center gap-2 text-[0.75rem] font-bold uppercase tracking-wide text-amber-300">
+            <span>Diğer Jenerik KÜB'lerde Ek Uyarılar (${kubGenericDiffs.length})</span>
+            <span class="text-[0.6875rem] font-mono font-normal px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-200 border border-amber-700/70 normal-case">Gahr 2022 KÜB Farkı</span>
+          </span>
+          <span class="text-amber-300 text-[0.75rem] group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="mono-kub-text px-3 pb-3 pt-1.5 border-t border-amber-800/50 space-y-2 max-h-72 overflow-y-auto">
+          <div class="text-[0.6875rem] text-amber-200/85">Aynı ATC grubundaki farklı ruhsatlı müstahzarların resmi KÜB metinlerinde yer alıp birincil referans KÜB'de bulunmayan ek güvenlik cümleleri:</div>
+          ${kubGenericDiffs.map(d => `
+            <div class="p-2 rounded bg-slate-950/70 border border-amber-800/50 space-y-0.5">
+              <div class="flex items-center justify-between gap-2 text-[0.6875rem] font-mono text-amber-300">
+                <span>${escapeSafeHtml(KUB_SECTION_LABELS_TR[d.sec] || d.sec)}</span>
+                <span class="text-slate-400 truncate max-w-[16rem]" title="${escapeSafeHtml(d.src)}">${escapeSafeHtml(d.src)}</span>
+              </div>
+              <div class="text-[0.75rem] text-slate-200 leading-relaxed">${escapeSafeHtml(d.txt)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    `
+    : '';
+
+  const interactionEmptyHTML = (!activeRxBannerHTML && !hasAnyKpi && !coreInteractionsHTML && !kubEtkHTML && !kubGenericDiffHTML && !dupGroupHTML)
     ? `<div class="bg-slate-900/60 border border-slate-800 rounded-lg p-4 text-center text-slate-400 text-[0.8125rem]">Bu etken madde için bildirilmiş major ilaç, besin veya hastalık etkileşimi kaydı bulunmamaktadır.</div>`
     : '';
 
@@ -1523,8 +1656,18 @@ export function renderMonographCardHTML(
     `
     : '';
 
-  const kubSideEffectsHTML = kub?.yan ? renderCollapsibleBlock('Resmi TİTCK KÜB Yan Etkiler (Bölüm 4.8)', kub.yan, { badge: 'Türkçe KÜB' }) : '';
-  const kubOverdoseHTML = kub?.ovr ? renderCollapsibleBlock('Doz Aşımı ve Antidot Yönetimi (Bölüm 4.9)', kub.ovr, { badge: 'Türkçe KÜB', tone: 'amber' }) : '';
+  const kubSpecialWarningsHTML = kub?.uyr
+    ? renderCollapsibleBlock('Özel Kullanım Uyarıları ve Önlemleri (KÜB Bölüm 4.4 — Kesmesiz)', kub.uyr, { badge: 'Türkçe KÜB 4.4', tone: 'amber', sectionId: '4.4', tabKey: 'guvenlik' })
+    : '';
+  const kubPregnancyHTML = kub?.geb
+    ? renderCollapsibleBlock('Resmi TİTCK KÜB Gebelik, Laktasyon ve Üreme (Bölüm 4.6)', kub.geb, { badge: 'Türkçe KÜB 4.6', tone: 'sky', sectionId: '4.6', tabKey: 'guvenlik' })
+    : '';
+  const kubSideEffectsHTML = kub?.yan
+    ? renderCollapsibleBlock('Resmi TİTCK KÜB Yan Etkiler (Bölüm 4.8 — Kesmesiz)', kub.yan, { badge: 'Türkçe KÜB 4.8', sectionId: '4.8', tabKey: 'guvenlik' })
+    : '';
+  const kubOverdoseHTML = kub?.ovr
+    ? renderCollapsibleBlock('Doz Aşımı ve Antidot Yönetimi (Bölüm 4.9)', kub.ovr, { badge: 'Türkçe KÜB 4.9', tone: 'amber', sectionId: '4.9', tabKey: 'guvenlik' })
+    : '';
 
   // ============================================================================
   // SEKME 4: FARMAKOLOJİ & KÜB
@@ -1584,11 +1727,27 @@ export function renderMonographCardHTML(
     : '';
 
   const ivHTML = kub?.iv && !/^bildirilmemiştir\.?$/i.test(kub.iv.trim())
-    ? renderCollapsibleBlock('IV Geçimsizlikler & Uygulama Notları (KÜB 6.2)', kub.iv, { badge: 'Türkçe KÜB', tone: 'sky' })
+    ? renderCollapsibleBlock('IV Geçimsizlikler & Uygulama Notları (KÜB 6.2)', kub.iv, { badge: 'Türkçe KÜB 6.2', tone: 'sky', sectionId: '6.2', tabKey: 'farmakoloji' })
     : '';
 
-  const kubPkHTML = kub?.pk ? renderCollapsibleBlock('Detaylı Türkçe KÜB Farmakokinetik (Bölüm 5.2)', kub.pk, { badge: 'Türkçe KÜB' }) : '';
-  const kubExcHTML = kub?.exc ? renderCollapsibleBlock('Yardımcı Maddeler Tam Listesi (KÜB 6.1)', kub.exc, { badge: 'Türkçe KÜB' }) : '';
+  const kubPdHTML = kub?.pd
+    ? renderCollapsibleBlock('Farmakodinamik Özellikler (KÜB Bölüm 5.1)', kub.pd, { badge: 'Türkçe KÜB 5.1', sectionId: '5.1', tabKey: 'farmakoloji' })
+    : '';
+  const kubPkHTML = kub?.pk
+    ? renderCollapsibleBlock('Detaylı Türkçe KÜB Farmakokinetik (Bölüm 5.2 — Kesmesiz)', kub.pk, { badge: 'Türkçe KÜB 5.2', sectionId: '5.2', tabKey: 'farmakoloji' })
+    : '';
+  const kubPreHTML = kub?.pre
+    ? renderCollapsibleBlock('Klinik Öncesi Güvenlilik Verileri (KÜB Bölüm 5.3)', kub.pre, { badge: 'Türkçe KÜB 5.3', sectionId: '5.3', tabKey: 'farmakoloji' })
+    : '';
+  const kubBilHTML = kub?.bil || kub?.frm
+    ? renderCollapsibleBlock('Kalitatif/Kantitatif Bileşim & Farmasötik Form (KÜB 2–3)', [kub?.bil, kub?.frm].filter(Boolean).join('\n\n'), { badge: 'Türkçe KÜB 2-3', sectionId: '2', tabKey: 'farmakoloji' })
+    : '';
+  const kubExcHTML = kub?.exc
+    ? renderCollapsibleBlock('Yardımcı Maddeler Tam Listesi (KÜB 6.1)', kub.exc, { badge: 'Türkçe KÜB 6.1', sectionId: '6.1', tabKey: 'farmakoloji' })
+    : '';
+  const kubPkgDispHTML = kub?.amb || kub?.imh
+    ? renderCollapsibleBlock('Ambalaj & İmha Tedbirleri (KÜB 6.5–6.6)', [kub?.amb, kub?.imh].filter(Boolean).join('\n\n'), { badge: 'Türkçe KÜB 6.5', sectionId: '6.5', tabKey: 'farmakoloji' })
+    : '';
 
   const molFields: Array<{ k: string; v: string }> = [];
   if (master?.formula || icdProfile?.formula) molFields.push({ k: 'Formül', v: master?.formula || icdProfile?.formula || '' });
@@ -1646,7 +1805,7 @@ export function renderMonographCardHTML(
     `
     : '';
 
-  const pharmaEmptyHTML = (!moaHTML && !cypHTML && !pkGridHTML && !ivHTML && !kubPkHTML && !molCardHTML && !kubExcHTML)
+  const pharmaEmptyHTML = (!moaHTML && !cypHTML && !pkGridHTML && !ivHTML && !kubPdHTML && !kubPkHTML && !kubPreHTML && !kubBilHTML && !molCardHTML && !kubExcHTML && !kubPkgDispHTML)
     ? `<div class="bg-slate-900/60 border border-slate-800 rounded-lg p-4 text-center text-slate-400 text-[0.8125rem]">Bu ATC kodu için ek farmakoloji / moleküler detay kaydı bulunmamaktadır.</div>`
     : '';
 
@@ -1657,7 +1816,11 @@ export function renderMonographCardHTML(
   const eurPriceStr = typeof catalogDrug?.referencePriceEur === 'number' && catalogDrug.referencePriceEur > 0
     ? `${catalogDrug.referencePriceEur.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
     : '';
-  const brandsList = (mono.brandExamples || master?.brands || []).slice(0, 8);
+  const allBrandsList = mono.brandExamples && mono.brandExamples.length > 0
+    ? mono.brandExamples
+    : (master?.brands || []);
+  const brandsList = allBrandsList.slice(0, 10);
+  const extraBrandsList = allBrandsList.slice(10);
 
   const sgkDateBubbleHTML = renderPriceDateBubbleTriggerHTML({
     context: catalogDrug?.retailPriceTl ? 'drug' : 'sgk',
@@ -1709,10 +1872,18 @@ export function renderMonographCardHTML(
 
       ${brandsList.length > 0 ? `
         <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-2.5 space-y-1.5">
-          <div class="text-[0.75rem] uppercase tracking-wider font-bold text-slate-400">Aynı ATC Grubundaki Örnek Müstahzarlar (${escapeSafeHtml(primaryAtc)})</div>
+          <div class="text-[0.75rem] uppercase tracking-wider font-bold text-slate-400">Aynı ATC Grubundaki Müstahzarlar (${escapeSafeHtml(primaryAtc)} • ${allBrandsList.length})</div>
           <div class="flex flex-wrap gap-1.5">
             ${brandsList.map(b => `<span class="px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/70 text-[0.75rem] text-slate-200">${escapeSafeHtml(b)}</span>`).join('')}
           </div>
+          ${extraBrandsList.length > 0 ? `
+            <details class="pt-1">
+              <summary class="text-[0.75rem] text-sky-400 hover:underline cursor-pointer select-none">+${extraBrandsList.length} diğer müstahzarı göster</summary>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                ${extraBrandsList.map(b => `<span class="px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700/60 text-[0.75rem] text-slate-300">${escapeSafeHtml(b)}</span>`).join('')}
+              </div>
+            </details>
+          ` : ''}
         </div>
       ` : ''}
 
@@ -1730,7 +1901,53 @@ export function renderMonographCardHTML(
     : '';
 
   const kubSourceNote = kub?.src
-    ? ` • KÜB Referansı: ${escapeSafeHtml(kub.src)}`
+    ? ` • KÜB Referansı: ${escapeSafeHtml(kub.src)}${kub.yen ? ` (Yenilenme: ${escapeSafeHtml(kub.yen.slice(0, 60))})` : ''}`
+    : '';
+
+  // Tam KÜB Araç Çubuğu: Canlı KÜB içi arama + Rota Seçici + Bölüm Hızlı Atlama
+  const kubQuickSections: Array<{ id: string; label: string; tab: string; present: boolean }> = [
+    { id: '4.1', label: '4.1 Endikasyon', tab: 'ozet', present: Boolean(kub?.ind) },
+    { id: '4.2', label: '4.2 Pozoloji', tab: 'ozet', present: Boolean(kub?.poz) },
+    { id: '4.3', label: '4.3 Kontr.', tab: 'guvenlik', present: Boolean(kub?.kon) },
+    { id: '4.4', label: '4.4 Uyarılar', tab: 'guvenlik', present: Boolean(kub?.uyr) },
+    { id: '4.5', label: '4.5 Etkileşim', tab: 'etkilesim', present: Boolean(kub?.etk) },
+    { id: '4.6', label: '4.6 Gebelik', tab: 'guvenlik', present: Boolean(kub?.geb) },
+    { id: '4.8', label: '4.8 Yan Etki', tab: 'guvenlik', present: Boolean(kub?.yan) },
+    { id: '5.1', label: '5.1 PD', tab: 'farmakoloji', present: Boolean(kub?.pd) },
+    { id: '5.2', label: '5.2 PK', tab: 'farmakoloji', present: Boolean(kub?.pk) },
+    { id: '6.1', label: '6.1 Yard. Madde', tab: 'farmakoloji', present: Boolean(kub?.exc) }
+  ].filter(s => s.present);
+
+  const kubToolbarHTML = kub
+    ? `
+      <div class="bg-slate-900/75 border border-slate-800 rounded-xl p-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[0.6875rem] font-bold uppercase tracking-wider text-emerald-300">${kub.v === 2 ? 'Kesmesiz Tam KÜB (20 Bölüm)' : 'Resmi TİTCK KÜB'}</span>
+            ${kub.ocr ? '<span class="px-1.5 py-0.5 rounded bg-violet-950/70 text-violet-200 border border-violet-700/60 text-[0.625rem] font-mono">Türkçe OCR</span>' : ''}
+            ${kub.docCnt && kub.docCnt > 1 ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[0.625rem] font-mono">${kub.docCnt} PDF arşivlendi</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="search" id="input-mono-kub-search" placeholder="KÜB içinde ara (ör. böbrek, QT, CYP)..." class="h-7 px-2.5 rounded-md bg-slate-950 border border-slate-700 text-[0.75rem] text-slate-100 placeholder-slate-500 w-52 sm:w-64 focus:border-sky-400 focus:outline-none">
+            <span id="badge-mono-kub-search-count" class="hidden px-1.5 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-700 text-[0.6875rem] font-mono"></span>
+          </div>
+        </div>
+        ${resolvedKubRoute.availableRoutes.length > 1 ? `
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/70">
+            <span class="text-[0.6875rem] text-slate-400 font-medium">Uygulama Yolu KÜB'ü:</span>
+            ${resolvedKubRoute.availableRoutes.map(rt => {
+              const isAct = rt === resolvedKubRoute.activeRoute;
+              return `<button type="button" class="btn-mono-kub-route btn-compact px-2 py-0.5 rounded text-[0.6875rem] font-semibold border transition-colors cursor-pointer ${isAct ? 'bg-emerald-950/80 text-emerald-200 border-emerald-500/80' : 'bg-slate-800/70 hover:bg-slate-700 text-slate-300 border-slate-700'}" data-kub-route="${escapeSafeHtml(rt)}">${escapeSafeHtml(KUB_ROUTE_LABELS_TR[rt] || rt)}</button>`;
+            }).join('')}
+          </div>
+        ` : ''}
+        ${kubQuickSections.length > 0 ? `
+          <div class="flex flex-wrap items-center gap-1">
+            ${kubQuickSections.map(s => `<button type="button" class="btn-mono-kub-jump btn-compact px-1.5 py-0.5 rounded bg-slate-800/80 hover:bg-sky-950/80 text-slate-300 hover:text-sky-200 border border-slate-700/80 text-[0.625rem] font-mono cursor-pointer transition-colors" data-jump-tab="${s.tab}" data-jump-section="${s.id}">${escapeSafeHtml(s.label)}</button>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `
     : '';
 
   return `
@@ -1743,13 +1960,14 @@ export function renderMonographCardHTML(
             <h4 class="text-sm sm:text-base font-extrabold text-white leading-snug">${escapeSafeHtml(displayGenericTr)}</h4>
             ${displayGenericEn && toLowerTr(displayGenericEn) !== toLowerTr(displayGenericTr) ? `<div class="text-[0.75rem] text-slate-400 font-mono">${escapeSafeHtml(displayGenericEn)} • ATC: ${escapeSafeHtml(atcList.join(', ') || '-')}</div>` : `<div class="text-[0.75rem] text-slate-400 font-mono">ATC: ${escapeSafeHtml(atcList.join(', ') || '-')}</div>`}
           </div>
-          <span class="text-[0.6875rem] font-mono bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 px-2 py-0.5 rounded-full shrink-0">${isCore ? 'Çekirdek Monograf' : (kub ? 'TİTCK KÜB + Master' : 'Klinik Master')}</span>
+          <span class="text-[0.6875rem] font-mono bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 px-2 py-0.5 rounded-full shrink-0">${isCore ? 'Çekirdek Monograf' : (kub ? 'TİTCK Tam KÜB + Master' : 'Klinik Master')}</span>
         </div>
         ${hierarchyText ? `<div class="text-[0.75rem] text-cyan-300/90 font-medium">${escapeSafeHtml(hierarchyText)}</div>` : ''}
         ${signalPills.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5 pt-1">${signalPills.join('')}</div>` : ''}
       </div>
 
       ${blackBoxHTML}
+      ${kubToolbarHTML}
 
       <!-- 5 Temiz Sekme Çubuğu -->
       <div class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-slate-800 pb-1.5" role="tablist" aria-label="İlaç Monograf Sekmeleri">
@@ -1780,14 +1998,17 @@ export function renderMonographCardHTML(
         ${diseaseCardsHTML}
         ${dupGroupHTML}
         ${kubEtkHTML}
+        ${kubGenericDiffHTML}
         ${interactionEmptyHTML}
       </div>
 
       <!-- Panel 3: Güvenlik & Özel Popülasyon -->
       <div class="mono-tab-panel hidden space-y-2.5" data-mono-panel="guvenlik">
         ${contraBlockHTML}
+        ${kubSpecialWarningsHTML}
         ${v2MonitoringAndProvenanceHTML}
         ${reproductiveHTML}
+        ${kubPregnancyHTML}
         ${organImpairmentHTML}
         ${diliCardHTML}
         ${neonatalHTML}
@@ -1800,10 +2021,14 @@ export function renderMonographCardHTML(
         ${moaHTML}
         ${cypHTML}
         ${pkGridHTML}
-        ${ivHTML}
+        ${kubPdHTML}
         ${kubPkHTML}
-        ${molCardHTML}
+        ${ivHTML}
+        ${kubBilHTML}
         ${kubExcHTML}
+        ${kubPreHTML}
+        ${kubPkgDispHTML}
+        ${molCardHTML}
         ${pharmaEmptyHTML}
       </div>
 

@@ -198,6 +198,8 @@ export function updateSafetyAlertsCard(ageData: PatientAgeResult): void {
             childPughScore: cpState?.score ?? null,
             meldScore: meldState?.score ?? null,
             recentDiscontinuedDrugs: appState.safetyPrescription.recentDiscontinuedDrugs || [],
+            admissionUnit: appState.safetyPrescription.admissionUnit || 'OUTPATIENT',
+            pgxProfile: appState.safetyPrescription.pgxProfile || null,
             selectedSupplements,
             isPerioperativeElective: Boolean(appState.safetyPrescription.isPerioperativeElective || appState.surgery?.asaPs),
             diagnosis: getEl<HTMLInputElement>('input-print-diagnosis')?.value || undefined
@@ -219,15 +221,58 @@ export function updateSafetyAlertsCard(ageData: PatientAgeResult): void {
             }
         }
 
-        // 0. Hızlı Özet + Tisdale QTc + Janusmed 9-Alan + Russ 2014 No-Scroll Tier 1/2 + W3C PDDI-CDS Kanıtlı Monograflar
+        // 0. Hızlı Özet + Klinik Bağlam Seçici (SIMPLIFY Servis / Opsiyonel PGx) + Tisdale QTc + Janusmed 9-Alan + Tier 1/2 + W3C PDDI-CDS
         if (outInteractions) {
+            const curUnit = appState.safetyPrescription.admissionUnit || 'OUTPATIENT';
+            const cur2d6 = appState.safetyPrescription.pgxProfile?.cyp2d6 || 'UNKNOWN_NM';
+            const cur2c19 = appState.safetyPrescription.pgxProfile?.cyp2c19 || 'UNKNOWN_NM';
+            const hasCustomCtx = curUnit !== 'OUTPATIENT' || cur2d6 !== 'UNKNOWN_NM' || cur2c19 !== 'UNKNOWN_NM';
+            const contextBarHtml = `
+              <details class="rounded-lg border ${hasCustomCtx ? 'border-indigo-600/70 bg-indigo-950/25' : 'border-slate-800 bg-slate-950/55'} text-[0.75rem]" ${hasCustomCtx ? 'open' : ''}>
+                <summary class="px-2.5 py-1.5 cursor-pointer select-none flex items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden text-slate-300 hover:text-white">
+                  <span class="font-semibold text-[0.6875rem] uppercase tracking-wide text-indigo-300">Klinik Bağlam (Servis Profili / PGx Genotip)</span>
+                  <span class="text-[0.6875rem] font-mono text-slate-400">${curUnit === 'OUTPATIENT' ? 'Poliklinik' : curUnit} · 2D6:${cur2d6 === 'UNKNOWN_NM' ? 'NM?' : cur2d6} · 2C19:${cur2c19 === 'UNKNOWN_NM' ? 'NM?' : cur2c19} ▾</span>
+                </summary>
+                <div class="px-2.5 pb-2 pt-1.5 border-t border-slate-800/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label class="flex flex-col gap-0.5 text-[0.6875rem] text-slate-400">
+                    <span>Klinik Servis (SIMPLIFY)</span>
+                    <select id="select-cds-admission-unit" class="h-7 px-2 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[0.75rem]">
+                      <option value="OUTPATIENT"${curUnit === 'OUTPATIENT' ? ' selected' : ''}>Poliklinik / Ayaktan</option>
+                      <option value="ICU"${curUnit === 'ICU' ? ' selected' : ''}>Yoğun Bakım (SIMPLIFY YBÜ)</option>
+                      <option value="EMERGENCY"${curUnit === 'EMERGENCY' ? ' selected' : ''}>Acil Servis</option>
+                      <option value="ONCOLOGY_TRANSPLANT"${curUnit === 'ONCOLOGY_TRANSPLANT' ? ' selected' : ''}>Onkoloji / Organ Nakli</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-0.5 text-[0.6875rem] text-slate-400">
+                    <span>CYP2D6 Fenotip (CPIC/DDGI)</span>
+                    <select id="select-cds-pgx-cyp2d6" class="h-7 px-2 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[0.75rem]">
+                      <option value="UNKNOWN_NM"${cur2d6 === 'UNKNOWN_NM' ? ' selected' : ''}>Bilinmiyor (Varsayılan NM)</option>
+                      <option value="UM"${cur2d6 === 'UM' ? ' selected' : ''}>UM (Ultrahızlı Metabolizör)</option>
+                      <option value="NM"${cur2d6 === 'NM' ? ' selected' : ''}>NM (Normal Metabolizör)</option>
+                      <option value="IM"${cur2d6 === 'IM' ? ' selected' : ''}>IM (Orta Metabolizör)</option>
+                      <option value="PM"${cur2d6 === 'PM' ? ' selected' : ''}>PM (Zayıf Metabolizör)</option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-0.5 text-[0.6875rem] text-slate-400">
+                    <span>CYP2C19 Fenotip (CPIC/DDGI)</span>
+                    <select id="select-cds-pgx-cyp2c19" class="h-7 px-2 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[0.75rem]">
+                      <option value="UNKNOWN_NM"${cur2c19 === 'UNKNOWN_NM' ? ' selected' : ''}>Bilinmiyor (Varsayılan NM)</option>
+                      <option value="UM"${cur2c19 === 'UM' ? ' selected' : ''}>UM (Ultrahızlı Metabolizör)</option>
+                      <option value="NM"${cur2c19 === 'NM' ? ' selected' : ''}>NM (Normal Metabolizör)</option>
+                      <option value="IM"${cur2c19 === 'IM' ? ' selected' : ''}>IM (Orta Metabolizör)</option>
+                      <option value="PM"${cur2c19 === 'PM' ? ' selected' : ''}>PM (Zayıf Metabolizör)</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+            `;
             const summaryHtml = renderQuickSafetySummaryHTML(unified);
             const importantAlerts = (interactionsRes?.alerts || []).filter((a: any) => a.tier === 1 || a.tier === 2);
             const tier12Html = importantAlerts.map((a: any) => renderTier12ActionCardHTML(a, unified.missingLabs)).join('');
             const pddiHtml = renderPddiMonographsHTML(unified.pddiMatches, unified.missingLabs);
             const tier34Html = renderTier34CollapsibleHTML(interactionsRes?.alerts || []);
 
-            const combinedTopHtml = [summaryHtml, tier12Html, pddiHtml, tier34Html].filter(Boolean).join('');
+            const combinedTopHtml = [contextBarHtml, summaryHtml, tier12Html, pddiHtml, tier34Html].filter(Boolean).join('');
             if (combinedTopHtml) {
                 outInteractions.classList.remove('hidden');
                 outInteractions.innerHTML = replaceEmojisWithSvg(`<div class="space-y-2">${combinedTopHtml}</div>`);
@@ -1688,6 +1733,27 @@ export function initDrugSearch(onUpdateTabs: () => void): void {
             }
         });
     }
+
+    document.addEventListener('change', (e: Event) => {
+        const target = e.target as HTMLSelectElement | null;
+        if (!target) return;
+        if (target.id === 'select-cds-admission-unit') {
+            appState.safetyPrescription.admissionUnit = target.value as 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT';
+            onTabsUpdateCallback();
+        } else if (target.id === 'select-cds-pgx-cyp2d6') {
+            appState.safetyPrescription.pgxProfile = {
+                ...(appState.safetyPrescription.pgxProfile || {}),
+                cyp2d6: target.value as 'UNKNOWN_NM' | 'UM' | 'NM' | 'IM' | 'PM'
+            };
+            onTabsUpdateCallback();
+        } else if (target.id === 'select-cds-pgx-cyp2c19') {
+            appState.safetyPrescription.pgxProfile = {
+                ...(appState.safetyPrescription.pgxProfile || {}),
+                cyp2c19: target.value as 'UNKNOWN_NM' | 'UM' | 'NM' | 'IM' | 'PM'
+            };
+            onTabsUpdateCallback();
+        }
+    });
 
     document.addEventListener('click', (e: MouseEvent) => {
         const rmSupp = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.btn-remove-supplement');

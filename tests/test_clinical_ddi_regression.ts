@@ -218,9 +218,10 @@ const tilsonRes = evaluatePrescriptionInteractions(
 assert.ok(tilsonRes.alerts.some(a => /CUSHING|FLUTICASONE|FLUTİKAZON|STEROID/i.test(a.ruleId + ' ' + a.alertTitle + ' ' + a.message)), 'Tilson 2016 inhaler flutikazon + ritonavir Cushing istisnası tetiklenmeli');
 
 // Rota-duyarlı KÜB doğrulaması (N05BA01 DIAZEM ORAL olmalı, DIAKSI REKTAL değil!)
-const kubN = JSON.parse(fs.readFileSync('public/data/kub/kub_N.json', 'utf8'));
-assert.ok(kubN.N05BA01 && !/REKTAL/i.test(kubN.N05BA01.src), `N05BA01 temsilci KÜB rektal olmamalı (Bulunan: ${kubN.N05BA01?.src})`);
-assert.strictEqual(kubN.N05BA01.rt, 'ORAL', 'N05BA01 temsilci KÜB rotası ORAL olmalı');
+import { loadKubForAtc } from '../src/engines/kubShardEngine';
+const kubN05BA01 = await loadKubForAtc('N05BA01');
+assert.ok(kubN05BA01 && !/REKTAL/i.test(kubN05BA01.src || ''), `N05BA01 temsilci KÜB rektal olmamalı (Bulunan: ${kubN05BA01?.src})`);
+assert.strictEqual(kubN05BA01.rt, 'ORAL', 'N05BA01 temsilci KÜB rotası ORAL olmalı');
 console.log('✓ Rota negatif kontrolleri (%0 IV besin/aç-tok), Tilson 2016 Cushing istisnası ve rota-duyarlı KÜB doğrulandı');
 
 // ============================================================================

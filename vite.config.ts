@@ -19,7 +19,8 @@ export default defineConfig({
         'data/ddi_matrix.json',
         'data/pddi_monographs_tr.json',
         'data/supplement_interactions_tr.json',
-        'data/data_manifest.json'
+        'data/data_manifest.json',
+        'data/kub/kub_index.json'
       ],
       manifest: {
         name: 'Klinik Karar Destek Asistanı',
@@ -61,10 +62,11 @@ export default defineConfig({
       workbox: {
         // Çekirdek uygulama kabuğu (JS/CSS/HTML) otomatik precache edilir;
         // JSON/PNG varlıkları mükerrer kayıt oluşmaması için yalnızca yukarıdaki includeAssets ile yönetilir.
-        // Ağır katmanlar (clinical_monographs_master.json 8.1 MB + 14 kub_*.json 9.5 MB)
-        // talep üzerine CacheFirst + isteğe bağlı tam çevrimdışı paket indiricisi ile önbelleklenir.
+        // Ağır katmanlar (kesmesiz clinical_monographs_master.json.gz + ~85 ATC-2 kub_*.json.gz)
+        // talep üzerine kalıcı IndexedDB (`KlinikKubArchiveDB`) + isteğe bağlı tam çevrimdışı paket
+        // indiricisi ile saklanır (>90 MB destekli, navigator.storage.persist() korumalı).
         globPatterns: ['**/*.{js,css,html,svg}'],
-        maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 50 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/data/'),
@@ -72,7 +74,7 @@ export default defineConfig({
             options: {
               cacheName: 'klinik-drug-catalog-cache',
               expiration: {
-                maxEntries: 60,
+                maxEntries: 500,
                 maxAgeSeconds: 60 * 60 * 24 * 365 // 1 yıl çevrimdışı önbellekleme
               },
               cacheableResponse: {

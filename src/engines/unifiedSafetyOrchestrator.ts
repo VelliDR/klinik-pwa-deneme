@@ -57,8 +57,11 @@ import type { TisdaleQtcScoreResult } from './clinicalStackingEngine';
 import {
   classifyPharmacologicBadge,
   type DiscontinuedDrugEntry,
-  type JanusmedRiskProfileResult
+  type GeriatricDbiResult,
+  type JanusmedRiskProfileResult,
+  type LivePrescriptionAucrItem
 } from './advancedPharmacologyEngine';
+import type { PatientPgxProfile, PgxEvaluationResult } from './pharmacogeneticsEngine';
 import {
   buildCdsHookSuggestions,
   CODED_OVERRIDE_REASONS,
@@ -93,6 +96,8 @@ export interface UnifiedSafetyContext {
   childPughScore?: number | null;
   meldScore?: number | null;
   diagnosis?: string;
+  admissionUnit?: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT' | string | null;
+  pgxProfile?: PatientPgxProfile | null;
   recentDiscontinuedDrugs?: DiscontinuedDrugEntry[];
   selectedSupplements?: SelectedSupplementItem[];
   isPerioperativeElective?: boolean;
@@ -114,6 +119,9 @@ export interface EnrichedSafetyDrug {
   drivingRisk: string;
   drivingRiskCode: number;
   allergens: string[];
+  isPrn?: boolean;
+  isNewStartLt30d?: boolean;
+  timingSeparated2to4h?: boolean;
   [key: string]: unknown;
 }
 
@@ -140,6 +148,10 @@ export interface UnifiedSafetyResult {
   interactions: InteractionEvaluationResult;
   tisdaleQtcScore?: TisdaleQtcScoreResult;
   janusmedProfile?: JanusmedRiskProfileResult;
+  liveAucrItems?: LivePrescriptionAucrItem[];
+  geriatricDbi?: GeriatricDbiResult;
+  pgxEvaluation?: PgxEvaluationResult;
+  activeClinicalSetting?: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT';
   missingLabs: Array<{ labelTr: string; loincCode: string | null }>;
   pddiMatches: PddiMonographMatch[];
   /** interactionTierEngine ile aynı ATC çiftini zaten yakalamayan özgün PDDI monografları */
@@ -220,7 +232,10 @@ export function enrichSelectedDrugsForSafety(drugs: SelectedDrugItem[]): Enriche
       mealTimingCode: Number(d.mealTimingCode ?? cat?.mealTimingCode ?? 0),
       drivingRisk: String(d.drivingRisk || cat?.drivingRisk || ''),
       drivingRiskCode: Number(d.drivingRiskCode ?? cat?.drivingRiskCode ?? 0),
-      allergens: Array.isArray(d.allergens) && d.allergens.length > 0 ? d.allergens : (cat?.allergens || [])
+      allergens: Array.isArray(d.allergens) && d.allergens.length > 0 ? d.allergens : (cat?.allergens || []),
+      isPrn: Boolean(d.isPrn),
+      isNewStartLt30d: Boolean(d.isNewStartLt30d),
+      timingSeparated2to4h: Boolean(d.timingSeparated2to4h)
     };
   });
 }
@@ -272,15 +287,18 @@ export function evaluateUnifiedPrescriptionSafety(
     hasHeartFailure: ctx.hasHeartFailure,
     childPughClass: ctx.childPughClass ?? null,
     diagnosis: ctx.diagnosis,
+    admissionUnit: ctx.admissionUnit ?? 'OUTPATIENT',
+    pgxProfile: ctx.pgxProfile ?? null,
     recentDiscontinuedDrugs: ctx.recentDiscontinuedDrugs
   });
 
-  // 2. W3C PDDI-CDS Kanıtlı Türkçe Monograflar (Faz 3 + Faz 4 dinamik organ yükseltmesi)
+  // 2. W3C PDDI-CDS Kanıtlı Türkçe Monograflar (Faz 3 + Faz 4 dinamik organ yükseltmesi + Faz 7 zamanlama/lab bağlamı)
   const pddiMatches = evaluatePddiMonographsForPrescription(enrichedDrugs, {
     egfr: ctx.egfr ?? null,
     childPughClass: ctx.childPughClass ?? null,
     baselineK: ctx.baselineK ?? null,
-    ageYears: effectiveAgeYears
+    ageYears: effectiveAgeYears,
+    admissionUnit: ctx.admissionUnit ?? 'OUTPATIENT'
   });
 
   // 3. Organ / Özel Popülasyon Kalkanları (safetyPrescriptionEngine)
@@ -513,6 +531,10 @@ export function evaluateUnifiedPrescriptionSafety(
     interactions,
     tisdaleQtcScore: interactions.tisdaleQtcScore,
     janusmedProfile: interactions.janusmedProfile,
+    liveAucrItems: interactions.liveAucrItems,
+    geriatricDbi: interactions.geriatricDbi,
+    pgxEvaluation: interactions.pgxEvaluation,
+    activeClinicalSetting: interactions.activeClinicalSetting,
     missingLabs,
     pddiMatches,
     uniquePddiCount: uniqueActionablePddi + uniqueMonitoringPddi,
@@ -570,11 +592,61 @@ function renderCdsSuggestionsBarHTML(suggestions: CdsHookActionSuggestion[]): st
  * Tek bakışta etkileşim özeti + Tisdale QTc (RISQ-PATH/Fridericia kalibrasyonlu) + Janusmed 9-Alanlı Risk Profili Şeridi.
  */
 export function renderQuickSafetySummaryHTML(res: UnifiedSafetyResult): string {
-  const { counts, tisdaleQtcScore, janusmedProfile } = res;
+  const { counts, tisdaleQtcScore, janusmedProfile, liveAucrItems, geriatricDbi, pgxEvaluation, activeClinicalSetting } = res;
   const hasElevatedJanusmed = Boolean(janusmedProfile && janusmedProfile.elevatedDomains.length > 0);
-  if (counts.totalActionable === 0 && counts.totalMonitoring === 0 && (!tisdaleQtcScore || tisdaleQtcScore.score < 7) && !hasElevatedJanusmed) {
+  const hasHighAucr = Boolean(liveAucrItems && liveAucrItems.some(a => a.aucr >= 2.0));
+  const hasElevatedDbi = Boolean(geriatricDbi && geriatricDbi.isGeriatricPatient && geriatricDbi.totalDbi >= 1.0);
+  const hasPhenoconv = Boolean(pgxEvaluation && pgxEvaluation.conversions.some(c => c.phenoconverted || pgxEvaluation.hasActiveGenotype));
+  if (counts.totalActionable === 0 && counts.totalMonitoring === 0 && (!tisdaleQtcScore || tisdaleQtcScore.score < 7) && !hasElevatedJanusmed && !hasHighAucr && !hasElevatedDbi && !hasPhenoconv) {
     return '';
   }
+
+  const settingLabelMap: Record<string, string> = {
+    ICU: 'SIMPLIFY YBÜ',
+    EMERGENCY: 'Acil Servis',
+    ONCOLOGY_TRANSPLANT: 'Onkoloji / Nakil'
+  };
+  const settingPill = activeClinicalSetting && settingLabelMap[activeClinicalSetting]
+    ? `<span class="px-1.5 py-0.5 rounded bg-indigo-950/80 text-indigo-200 border border-indigo-500/70 font-mono text-[0.6875rem]" data-simplify-setting="${activeClinicalSetting}">${settingLabelMap[activeClinicalSetting]}</span>`
+    : '';
+
+  const pgxStrip = hasPhenoconv && pgxEvaluation
+    ? `
+      <div class="w-full pt-1.5 mt-1 border-t border-slate-800/80 flex flex-wrap items-center gap-1" data-pgx-strip="true">
+        <span class="text-[0.6875rem] font-bold text-fuchsia-300 uppercase tracking-wide mr-1">DDGI / Fenokonversiyon:</span>
+        ${pgxEvaluation.conversions.map(c => {
+          const cls = c.effectivePhenotype === 'PM' || c.effectivePhenotype === 'UM'
+            ? 'bg-fuchsia-950/80 text-fuchsia-200 border-fuchsia-500/80 font-bold'
+            : 'bg-slate-800/80 text-slate-200 border-slate-700';
+          const arrow = c.phenoconverted ? `${c.geneticPhenotype === 'UNKNOWN_NM' ? 'NM' : c.geneticPhenotype}→${c.effectivePhenotype}` : c.effectivePhenotype;
+          return `<span class="px-1.5 py-0.5 rounded border text-[0.6875rem] font-mono ${cls}" title="${escapeHtml(c.noteTr)}">${c.enzyme}: ${arrow}</span>`;
+        }).join('')}
+      </div>
+    `
+    : '';
+
+  const dbiPill = geriatricDbi && geriatricDbi.isGeriatricPatient && geriatricDbi.totalDbi >= 1.0
+    ? (() => {
+        const cls = geriatricDbi.riskTier === 'HIGH'
+          ? 'bg-rose-950/80 text-rose-200 border-rose-500/80 font-bold'
+          : 'bg-amber-950/80 text-amber-200 border-amber-500/80 font-semibold';
+        return `<span class="px-2 py-0.5 rounded border text-[0.6875rem] font-mono ${cls}" data-geriatric-dbi="true" title="${escapeHtml(geriatricDbi.recommendationTr)} (${escapeHtml(geriatricDbi.contributors.map(c => `${c.displayNameTr}:${c.contribution}`).join(', '))})">Geriatrik DBI: ${geriatricDbi.totalDbi.toFixed(2)} (${geriatricDbi.riskTier === 'HIGH' ? 'Yüksek ≥2,0' : 'Orta ≥1,0'})</span>`;
+      })()
+    : '';
+
+  const aucrStrip = hasHighAucr && liveAucrItems
+    ? `
+      <div class="w-full pt-1.5 mt-1 border-t border-slate-800/80 flex flex-wrap items-center gap-1" data-live-aucr-strip="true">
+        <span class="text-[0.6875rem] font-bold text-cyan-300 uppercase tracking-wide mr-1">ICH M12 Canlı AUCR:</span>
+        ${liveAucrItems.filter(a => a.aucr >= 2.0).slice(0, 4).map(a => {
+          const pillCls = a.aucr >= 5.0
+            ? 'bg-rose-950/80 text-rose-200 border-rose-500/80 font-bold'
+            : 'bg-amber-950/75 text-amber-200 border-amber-500/75 font-semibold';
+          return `<span class="px-1.5 py-0.5 rounded border text-[0.6875rem] font-mono ${pillCls}" title="${escapeHtml(a.rationaleTr)}">${escapeHtml(a.substrateNameTr)} ↑${a.aucr.toFixed(1)}×${a.renalAmplified ? ' (KBH)' : ''}</span>`;
+        }).join('')}
+      </div>
+    `
+    : '';
 
   const tisdalePill = tisdaleQtcScore && tisdaleQtcScore.score > 0
     ? (() => {
@@ -618,7 +690,13 @@ export function renderQuickSafetySummaryHTML(res: UnifiedSafetyResult): string {
         ${counts.supplementAlerts > 0 ? `<span class="px-1.5 py-0.5 rounded bg-teal-950/75 text-teal-200 border border-teal-500/70 text-[0.6875rem]">Takviye/Bitki: ${counts.supplementAlerts}</span>` : ''}
         ${counts.totalMonitoring > 0 ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 text-[0.6875rem]">İzlem: ${counts.totalMonitoring}</span>` : ''}
       </div>
-      ${tisdalePill}
+      <div class="flex flex-wrap items-center gap-1.5">
+        ${settingPill}
+        ${tisdalePill}
+        ${dbiPill}
+      </div>
+      ${pgxStrip}
+      ${aucrStrip}
       ${janusmedStrip}
     </div>
   `;
@@ -783,17 +861,51 @@ export function renderPddiMonographsHTML(
         }).join('')}</div>`
       : '';
 
+    const hasDiscordance = Boolean(mono.discordance_flag);
+    const discordancePill = hasDiscordance
+      ? `<span class="px-1.5 py-0.5 rounded border text-[0.625rem] font-bold bg-violet-950/85 text-violet-200 border-violet-500/80" data-discordance-badge="true" title="Farklı resmi kaynaklar (TİTCK KÜB, FDA SPL, ANSM, Kılavuz) bu çift için farklı şiddet dereceleri bildirmektedir; ayrıntı Katman 2 tablosundadır.">Kaynaklar Arası Derecelendirme Farkı</span>`
+      : '';
+
+    const sourceBreakdownTableHtml = hasDiscordance && (mono.source_assertions || []).length >= 2
+      ? `
+        <div class="mt-1.5 rounded border border-violet-700/60 bg-violet-950/25 p-1.5 space-y-1" data-discordance-table="true">
+          <div class="text-[0.625rem] font-bold uppercase tracking-wider text-violet-300">Kaynaklar Arası Derecelendirme Karşılaştırması (Şeffaflık Tablosu)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[0.6875rem] font-mono">
+              <thead>
+                <tr class="text-slate-400 border-b border-violet-800/50">
+                  <th class="py-0.5 pr-2">Kaynak</th>
+                  <th class="py-0.5 pr-2">Orijinal Derece</th>
+                  <th class="py-0.5">Tarih / Bölüm</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60">
+                ${mono.source_assertions.map(sa => `
+                  <tr>
+                    <td class="py-0.5 pr-2 text-emerald-300">${escapeHtml(sa.source_type)}</td>
+                    <td class="py-0.5 pr-2 text-amber-200 font-semibold">${escapeHtml(sa.original_rating)}</td>
+                    <td class="py-0.5 text-slate-300">${escapeHtml(sa.version_date)} · ${escapeHtml(sa.section)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `
+      : '';
+
     const quotesHtml = (mono.source_assertions || []).length > 0
       ? `
         <details class="pt-1">
           <summary class="text-[0.6875rem] text-sky-300 hover:underline cursor-pointer select-none font-mono">
-            Katman 2 Detay: Mekanizma, NNH &amp; Birebir Kaynak Alıntısı (${mono.source_assertions.length} kaynak • GRADE: ${escapeHtml(gradeBadgeLabel)})
+            Katman 2 Detay: Mekanizma, NNH &amp; Birebir Kaynak Alıntısı (${mono.source_assertions.length} kaynak • GRADE: ${escapeHtml(gradeBadgeLabel)}${hasDiscordance ? ' • Kaynak Farkı Var' : ''})
           </summary>
           <div class="mt-1 space-y-1.5 text-[0.6875rem] text-slate-300 bg-slate-950/75 p-2 rounded border border-slate-800">
             <div><strong class="text-slate-100">Mekanizma:</strong> ${escapeHtml(mono.mechanism_tr)}</div>
             <div><strong class="text-slate-100">Epidemiyoloji / NNH:</strong> ${escapeHtml(mono.frequency_of_harm)}</div>
             ${mono.alternative_tr ? `<div class="text-emerald-200"><strong>Alternatif:</strong> ${escapeHtml(mono.alternative_tr)}</div>` : ''}
             ${loincHtml}
+            ${sourceBreakdownTableHtml}
             ${mono.source_assertions.map(sa => `
               <div>
                 <span class="font-mono text-emerald-300">[${escapeHtml(sa.source_type)} • ${escapeHtml(sa.section)} • ${escapeHtml(sa.version_date)}]</span>
@@ -811,6 +923,7 @@ export function renderPddiMonographsHTML(
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <span class="font-bold text-white leading-snug">${escapeHtml(mono.summary)}</span>
           <div class="flex flex-wrap items-center gap-1">
+            ${discordancePill}
             ${mechBadge ? `<span class="px-1.5 py-0.5 rounded border text-[0.625rem] font-bold ${mechBadge.cssClass}">${escapeHtml(mechBadge.labelTr)}</span>` : ''}
             <span class="text-[0.6875rem] font-mono px-1.5 py-0.5 rounded border ${badgeCls}">${tierLabel}</span>
           </div>

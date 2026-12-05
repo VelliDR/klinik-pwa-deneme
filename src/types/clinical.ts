@@ -173,6 +173,10 @@ export interface SelectedDrugItem {
   noonDose?: string;
   eveningDose?: string;
   nightDose?: string;
+  /** Faz 7: İlaç düzeyinde uygulama bağlamı (PRN, ilk ≤30 gün başlangıç, ≥2–4 saat zaman ayrımı) */
+  isPrn?: boolean;
+  isNewStartLt30d?: boolean;
+  timingSeparated2to4h?: boolean;
   [key: string]: unknown;
 }
 
@@ -317,6 +321,11 @@ export interface AppState {
       displayNameTr?: string;
       stoppedDaysAgo: number;
     }>;
+    admissionUnit?: 'OUTPATIENT' | 'ICU' | 'EMERGENCY' | 'ONCOLOGY_TRANSPLANT';
+    pgxProfile?: {
+      cyp2d6?: 'UNKNOWN_NM' | 'UM' | 'NM' | 'IM' | 'PM';
+      cyp2c19?: 'UNKNOWN_NM' | 'UM' | 'NM' | 'IM' | 'PM';
+    };
     clinicalMonitoringOrders?: string[];
     overrideAuditLog?: Array<{
       cardUuid: string;

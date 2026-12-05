@@ -7,6 +7,8 @@
  * - Tilson H et al., AJHP 2016 (3 görsel davranış + düşük bilişsel yük)
  */
 
+import { getStoredMeta, putStoredMeta } from '../db/kubArchiveIndexedDB';
+
 export interface CdsSafeAlternativeSpec {
   targetKey: string;
   targetNameTr: string;
@@ -200,6 +202,33 @@ const SAFE_ALTERNATIVES_MAP: Record<string, CdsSafeAlternativeSpec> = {
     alternativeAtc: 'J01XX01',
     alternativeLabelTr: 'Fosfomisin\'e Geç',
     rationaleTr: 'ENaC blokajı / hiperkalemi riski yoktur'
+  },
+  metoprolol: {
+    targetKey: 'metoprolol',
+    targetNameTr: 'Metoprolol',
+    alternativeBrand: 'CONCOR 5 MG FILM KAPLI TABLET',
+    alternativeGeneric: 'Bisoprolol',
+    alternativeAtc: 'C07AB07',
+    alternativeLabelTr: 'Bisoprolol\'e Geç',
+    rationaleTr: 'CYP2D6 bağımsızdır; güçlü CYP2D6 inhibitörleriyle bradikardi/düşme riski artmaz (EJCP 2022)'
+  },
+  carvedilol: {
+    targetKey: 'carvedilol',
+    targetNameTr: 'Karvedilol',
+    alternativeBrand: 'CONCOR 5 MG FILM KAPLI TABLET',
+    alternativeGeneric: 'Bisoprolol',
+    alternativeAtc: 'C07AB07',
+    alternativeLabelTr: 'Bisoprolol\'e Geç',
+    rationaleTr: 'CYP2D6 bağımsız beta-bloker alternatifi (düşme/bradikardi riskini azaltır)'
+  },
+  pantoprazole: {
+    targetKey: 'pantoprazole',
+    targetNameTr: 'Pantoprazol',
+    alternativeBrand: 'FAMODIN 40 MG TABLET',
+    alternativeGeneric: 'Famotidin',
+    alternativeAtc: 'A02BA03',
+    alternativeLabelTr: 'Famotidin (Aralıklı)\'e Geç',
+    rationaleTr: 'Gastrik pH-bağımlı oral TKI (dasatinib/erlotinib/gefitinib) emilim kaybını önlemek için aralıklı H2RA'
   }
 };
 
@@ -223,6 +252,8 @@ const SEROTONERGIC_OR_MAOI_PARTNERS = new Set([
 ]);
 
 const CYP2D6_PRODRUG_PARTNERS = new Set(['tamoxifen', 'codeine']);
+const CYP2D6_STRONG_INHIBITOR_PARTNERS = new Set(['paroxetine', 'fluoxetine', 'bupropion', 'quinidine', 'terbinafine', 'duloxetine']);
+const GASTRIC_PH_TKI_PARTNERS = new Set(['dasatinib', 'erlotinib', 'gefitinib', 'nilotinib', 'pazopanib', 'acalabrutinib', 'bosutinib']);
 
 function selectContextSafeAlternative(
   targetKey: string,
@@ -333,6 +364,37 @@ function selectContextSafeAlternative(
     }
   }
 
+  // 6. Metoprolol / Karvedilol -> Bisoprolol YALNIZCA CYP2D6 inhibitörü bağlamında önerilir
+  //    (Verapamil/Diltiazem AV blok uyarısında Bisoprolol de aynı AV blok riskini taşır!)
+  if (targetKey === 'metoprolol' || targetKey === 'carvedilol') {
+    const isCyp2d6Context =
+      rUp.includes('CYP2D6') ||
+      rUp.includes('FALL') ||
+      CYP2D6_STRONG_INHIBITOR_PARTNERS.has(pKey);
+    if (!isCyp2d6Context) {
+      return null;
+    }
+  }
+
+  // 7. PPİ -> Famotidin (aralıklı H2RA) YALNIZCA gastrik pH bağımlı oral TKI bağlamında önerilir
+  if (targetKey === 'pantoprazole') {
+    if (!GASTRIC_PH_TKI_PARTNERS.has(pKey) && !rUp.includes('TKI_PPI') && !rUp.includes('GASTRIC_PH')) {
+      return null;
+    }
+  }
+  if ((targetKey === 'omeprazole' || targetKey === 'esomeprazole') && (GASTRIC_PH_TKI_PARTNERS.has(pKey) || rUp.includes('TKI_PPI'))) {
+    // Gastrik pH bağımlı TKI'lerde Pantoprazol de pH yükselttiği için Famotidin önerilmelidir!
+    return {
+      targetKey,
+      targetNameTr: base.targetNameTr,
+      alternativeBrand: 'FAMODIN 40 MG TABLET',
+      alternativeGeneric: 'Famotidin',
+      alternativeAtc: 'A02BA03',
+      alternativeLabelTr: "Famotidin (Aralıklı)'e Geç",
+      rationaleTr: 'Tüm PPİ\'ler gastrik pH\'ı artırarak TKI emilimini düşürür; zaman-aralıklı H2RA tercih edilir (Carollo 2024)'
+    };
+  }
+
   return base;
 }
 
@@ -420,6 +482,48 @@ export function buildCdsHookSuggestions(params: {
 }
 
 const OVERRIDE_LOG_STORAGE_KEY = 'klinik_cds_override_audit_v1';
+const OVERRIDE_LOG_IDB_KEY = 'cds_override_audit_log_v2';
+
+export interface OverrideRuleMetric {
+  ruleId: string;
+  pairSample: string;
+  count: number;
+  topReasonCode: string;
+  overrideRatePct: number | null;
+  highNoiseFlag: boolean;
+}
+
+export interface OverrideAnalyticsReport {
+  totalOverrides: number;
+  uniqueRulesCount: number;
+  byReason: Record<string, number>;
+  byRule: OverrideRuleMetric[];
+  highNoiseRules: OverrideRuleMetric[];
+}
+
+export type PeerReviewerRole = 'clinical_pharmacologist' | 'clinical_pharmacist';
+export type PeerReviewDecision = 'APPROVED' | 'REVISION_REQUIRED' | 'REJECTED';
+
+export interface PeerReviewSignoffPacket {
+  schemaVersion: '1.0';
+  monographId: string;
+  canonicalPairKey?: string;
+  reviewerRole: PeerReviewerRole;
+  reviewerName: string;
+  credentialId: string;
+  institution?: string;
+  decision: PeerReviewDecision;
+  reviewedAtIso: string;
+  notes?: string;
+  contentSha256?: string;
+}
+
+export interface DualPeerReviewValidationResult {
+  eligibleForPeerReviewedStatus: boolean;
+  targetReviewStatus: 'peer_reviewed_approved' | 'author_draft_unreviewed';
+  errors: string[];
+  signoffSummaryTr: string;
+}
 
 export function loadOverrideAuditLog(): OverrideAuditLogEntry[] {
   try {
@@ -436,6 +540,48 @@ export function loadOverrideAuditLog(): OverrideAuditLogEntry[] {
   return [];
 }
 
+/**
+ * IndexedDB kalıcı deposundan tam (200 kayıt sınırı olmayan) override denetim geçmişini yükler
+ * ve localStorage ile birleştirerek tekilleştirir.
+ */
+export async function loadOverrideAuditLogAsync(): Promise<OverrideAuditLogEntry[]> {
+  const localEntries = loadOverrideAuditLog();
+  let idbEntries: OverrideAuditLogEntry[] = [];
+  try {
+    const stored = await getStoredMeta<OverrideAuditLogEntry[]>(OVERRIDE_LOG_IDB_KEY);
+    if (Array.isArray(stored)) {
+      idbEntries = stored;
+    }
+  } catch {
+    // Node/IDB yok ortamında localStorage ile devam
+  }
+
+  const seen = new Set<string>();
+  const merged: OverrideAuditLogEntry[] = [];
+  for (const item of [...localEntries, ...idbEntries]) {
+    if (!item || !item.ruleId) continue;
+    const key = `${item.cardUuid}::${item.ruleId}::${item.timestampIso}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+  merged.sort((a, b) => String(b.timestampIso || '').localeCompare(String(a.timestampIso || '')));
+  return merged;
+}
+
+async function persistOverrideEntryToIndexedDB(entry: OverrideAuditLogEntry): Promise<void> {
+  try {
+    const existing = await getStoredMeta<OverrideAuditLogEntry[]>(OVERRIDE_LOG_IDB_KEY);
+    const list = Array.isArray(existing) ? existing : [];
+    const dedupKey = `${entry.cardUuid}::${entry.ruleId}::${entry.timestampIso}`;
+    const alreadyExists = list.some(e => `${e.cardUuid}::${e.ruleId}::${e.timestampIso}` === dedupKey);
+    const next = alreadyExists ? list : [entry, ...list];
+    await putStoredMeta(OVERRIDE_LOG_IDB_KEY, next);
+  } catch {
+    // IndexedDB desteklenmeyen ortamda sessiz geç
+  }
+}
+
 export function recordOverrideAuditEntry(entry: Omit<OverrideAuditLogEntry, 'timestampIso'>): OverrideAuditLogEntry {
   const full: OverrideAuditLogEntry = {
     ...entry,
@@ -444,11 +590,212 @@ export function recordOverrideAuditEntry(entry: Omit<OverrideAuditLogEntry, 'tim
   try {
     if (typeof localStorage !== 'undefined') {
       const existing = loadOverrideAuditLog();
-      const updated = [full, ...existing].slice(0, 200);
+      const updated = [full, ...existing].slice(0, 500);
       localStorage.setItem(OVERRIDE_LOG_STORAGE_KEY, JSON.stringify(updated));
     }
   } catch {
     // Kota/Node ortamı yoksay
   }
+  void persistOverrideEntryToIndexedDB(full);
   return full;
+}
+
+/**
+ * Alarm yorgunluğu (alert fatigue) analitiği:
+ * Kural bazında geçersiz kılma sıklığını, baskın gerekçeyi ve yüksek gürültülü kuralları hesaplar
+ * (>= %90 geçersiz kılma oranı [en az 3 olay] veya maruziyet sayacı yoksa >= 5 tekrarlı override).
+ */
+export function computeOverrideAnalytics(
+  entries: OverrideAuditLogEntry[],
+  ruleExposureCounts?: Record<string, number>
+): OverrideAnalyticsReport {
+  const byReason: Record<string, number> = {};
+  const ruleBuckets = new Map<string, { pairSample: string; count: number; reasons: Record<string, number> }>();
+
+  for (const e of entries) {
+    if (!e || !e.ruleId) continue;
+    const reason = e.overrideCode || 'unspecified';
+    byReason[reason] = (byReason[reason] || 0) + 1;
+
+    const bucket = ruleBuckets.get(e.ruleId) || {
+      pairSample: e.pairLabel || e.ruleId,
+      count: 0,
+      reasons: {}
+    };
+    bucket.count += 1;
+    bucket.reasons[reason] = (bucket.reasons[reason] || 0) + 1;
+    if (!bucket.pairSample && e.pairLabel) bucket.pairSample = e.pairLabel;
+    ruleBuckets.set(e.ruleId, bucket);
+  }
+
+  const byRule: OverrideRuleMetric[] = [];
+  for (const [ruleId, bucket] of ruleBuckets.entries()) {
+    let topReasonCode = 'unspecified';
+    let topReasonCount = -1;
+    for (const [code, cnt] of Object.entries(bucket.reasons)) {
+      if (cnt > topReasonCount) {
+        topReasonCount = cnt;
+        topReasonCode = code;
+      }
+    }
+    const exposures = ruleExposureCounts?.[ruleId];
+    const overrideRatePct =
+      typeof exposures === 'number' && exposures > 0
+        ? Math.min(100, Math.round((bucket.count / exposures) * 1000) / 10)
+        : null;
+    const highNoiseFlag =
+      overrideRatePct !== null
+        ? overrideRatePct >= 90 && bucket.count >= 3
+        : bucket.count >= 5;
+
+    byRule.push({
+      ruleId,
+      pairSample: bucket.pairSample,
+      count: bucket.count,
+      topReasonCode,
+      overrideRatePct,
+      highNoiseFlag
+    });
+  }
+
+  byRule.sort((a, b) => b.count - a.count || a.ruleId.localeCompare(b.ruleId));
+
+  return {
+    totalOverrides: entries.length,
+    uniqueRulesCount: byRule.length,
+    byReason,
+    byRule,
+    highNoiseRules: byRule.filter(r => r.highNoiseFlag)
+  };
+}
+
+function escapeCsvCell(val: unknown): string {
+  const s = String(val ?? '');
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+/**
+ * Kurumsal klinik denetim / P&T komitesi incelemesi için RFC 4180 CSV dışa aktarımı üretir.
+ */
+export function exportOverrideAuditCsv(entries: OverrideAuditLogEntry[]): string {
+  const headers = ['timestamp_iso', 'card_uuid', 'rule_id', 'pair_label', 'override_code', 'override_display', 'note'];
+  const lines = [headers.join(',')];
+  for (const e of entries) {
+    lines.push([
+      escapeCsvCell(e.timestampIso),
+      escapeCsvCell(e.cardUuid),
+      escapeCsvCell(e.ruleId),
+      escapeCsvCell(e.pairLabel),
+      escapeCsvCell(e.overrideCode),
+      escapeCsvCell(e.overrideDisplay),
+      escapeCsvCell(e.note || '')
+    ].join(','));
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Analitik özeti içeren JSON denetim raporu üretir.
+ */
+export function exportOverrideAuditJson(
+  entries: OverrideAuditLogEntry[],
+  ruleExposureCounts?: Record<string, number>
+): string {
+  return JSON.stringify({
+    schemaVersion: '1.0',
+    generatedAtIso: new Date().toISOString(),
+    analytics: computeOverrideAnalytics(entries, ruleExposureCounts),
+    entries
+  }, null, 2);
+}
+
+/**
+ * İkili Bağımsız Hakem (1 Klinik Farmakolog + 1 Klinik Eczacı) dışa aktarım onay paketi oluşturur.
+ */
+export function buildPeerReviewExportPacket(params: {
+  monographId: string;
+  canonicalPairKey?: string;
+  reviewerRole: PeerReviewerRole;
+  reviewerName: string;
+  credentialId: string;
+  institution?: string;
+  decision: PeerReviewDecision;
+  notes?: string;
+  contentSha256?: string;
+  reviewedAtIso?: string;
+}): PeerReviewSignoffPacket {
+  return {
+    schemaVersion: '1.0',
+    monographId: String(params.monographId || '').trim(),
+    canonicalPairKey: params.canonicalPairKey ? String(params.canonicalPairKey).trim() : undefined,
+    reviewerRole: params.reviewerRole,
+    reviewerName: String(params.reviewerName || '').trim(),
+    credentialId: String(params.credentialId || '').trim(),
+    institution: params.institution ? String(params.institution).trim() : undefined,
+    decision: params.decision,
+    reviewedAtIso: params.reviewedAtIso || new Date().toISOString(),
+    notes: params.notes ? String(params.notes).trim() : undefined,
+    contentSha256: params.contentSha256 ? String(params.contentSha256).trim() : undefined
+  };
+}
+
+/**
+ * Bir monografın `author_draft_unreviewed` durumundan `peer_reviewed_approved` durumuna geçebilmesi için
+ * iki FARKLI ve bağımsız uzmanın (1 Klinik Farmakolog + 1 Klinik Eczacı) eksiksiz onayını zorunlu kılar.
+ */
+export function validateDualPeerReviewSignoff(
+  packetA: PeerReviewSignoffPacket,
+  packetB: PeerReviewSignoffPacket
+): DualPeerReviewValidationResult {
+  const errors: string[] = [];
+  const isoRe = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2}))?$/;
+
+  if (!packetA?.monographId || !packetB?.monographId) {
+    errors.push('Her iki onay paketinde geçerli monographId zorunludur.');
+  } else if (packetA.monographId !== packetB.monographId) {
+    errors.push(`Monograf ID uyuşmazlığı: ${packetA.monographId} != ${packetB.monographId}`);
+  }
+
+  if (packetA.contentSha256 && packetB.contentSha256 && packetA.contentSha256 !== packetB.contentSha256) {
+    errors.push('İki hakemin onayladığı içerik SHA-256 özeti birbirinden farklı.');
+  }
+
+  const roles = new Set([packetA.reviewerRole, packetB.reviewerRole]);
+  if (!roles.has('clinical_pharmacologist') || !roles.has('clinical_pharmacist')) {
+    errors.push('İkili onay için 1 Klinik Farmakolog ve 1 Klinik Eczacı imzası zorunludur.');
+  }
+
+  const norm = (s: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!norm(packetA.reviewerName) || !norm(packetB.reviewerName)) {
+    errors.push('Her iki hakemin ad-soyad bilgisi doldurulmalıdır.');
+  } else if (norm(packetA.reviewerName) === norm(packetB.reviewerName)) {
+    errors.push('Öz-onay engellendi: İki hakem aynı kişi olamaz (ad-soyad çakışması).');
+  }
+
+  if (String(packetA.credentialId || '').trim().length < 4 || String(packetB.credentialId || '').trim().length < 4) {
+    errors.push('Her iki hakem için geçerli sicil / ORCID / diploma numarası (>=4 karakter) zorunludur.');
+  } else if (norm(packetA.credentialId) === norm(packetB.credentialId)) {
+    errors.push('Öz-onay engellendi: İki hakemin sicil / ORCID numarası aynı olamaz.');
+  }
+
+  if (packetA.decision !== 'APPROVED' || packetB.decision !== 'APPROVED') {
+    errors.push(`Her iki hakem kararı APPROVED olmalıdır (mevcut: ${packetA.decision}, ${packetB.decision}).`);
+  }
+
+  if (!isoRe.test(String(packetA.reviewedAtIso || '')) || !isoRe.test(String(packetB.reviewedAtIso || ''))) {
+    errors.push('Hakem onay tarihleri geçerli ISO-8601 biçiminde olmalıdır.');
+  }
+
+  const ok = errors.length === 0;
+  return {
+    eligibleForPeerReviewedStatus: ok,
+    targetReviewStatus: ok ? 'peer_reviewed_approved' : 'author_draft_unreviewed',
+    errors,
+    signoffSummaryTr: ok
+      ? `İkili bağımsız hakem onayı doğrulandı (${packetA.monographId}: ${packetA.reviewerName} [${packetA.reviewerRole}] + ${packetB.reviewerName} [${packetB.reviewerRole}]).`
+      : `Hakem onayı tamamlanmadı (${errors.length} eksik/engel); durum author_draft_unreviewed olarak korundu.`
+  };
 }

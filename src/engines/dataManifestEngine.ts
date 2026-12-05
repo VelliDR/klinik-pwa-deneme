@@ -60,6 +60,15 @@ export interface OfflineDeepPackSummary {
   totalCount: number;
   isComplete: boolean;
   isDownloading?: boolean;
+  persisted?: boolean;
+  storageSupported?: boolean;
+  usageBytes?: number;
+  quotaBytes?: number;
+  storedRawBytes?: number;
+  archiveRawBytes?: number;
+  archiveGzipBytes?: number;
+  totalAtcs?: number;
+  archivedPdfDocuments?: number;
 }
 
 const TR_MONTHS_SHORT = [
@@ -453,25 +462,55 @@ export function renderDataSnapshotPopoverHTML(
   }).join('');
 
   const packCached = offlinePack?.cachedCount ?? 0;
-  const packTotal = offlinePack?.totalCount ?? 15;
+  const packTotal = offlinePack?.totalCount ?? 86;
   const packDone = Boolean(offlinePack?.isComplete);
   const packDownloading = Boolean(offlinePack?.isDownloading);
+  const persisted = Boolean(offlinePack?.persisted);
+  const storageSupported = offlinePack?.storageSupported !== false;
+  const archiveRawMb = offlinePack?.archiveRawBytes ? (offlinePack.archiveRawBytes / (1024 * 1024)).toFixed(1) : '';
+  const archiveGzipMb = offlinePack?.archiveGzipBytes ? (offlinePack.archiveGzipBytes / (1024 * 1024)).toFixed(1) : '';
+  const usageMb = offlinePack?.usageBytes ? (offlinePack.usageBytes / (1024 * 1024)).toFixed(1) : '0.0';
+  const quotaMb = offlinePack?.quotaBytes ? Math.round(offlinePack.quotaBytes / (1024 * 1024)).toLocaleString('tr-TR') : '';
+  const pct = packTotal > 0 ? Math.min(100, Math.round((packCached / packTotal) * 100)) : 0;
 
   const offlinePackHTML = `
-    <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1.5">
+    <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-[0.75rem] font-semibold text-slate-200">Çevrimdışı Derin KÜB &amp; Monograf Paketi</div>
-          <div id="text-offline-deep-pack-status" class="text-[0.6875rem] text-slate-400">
+          <div class="text-[0.75rem] font-semibold text-slate-200 flex items-center gap-1.5 flex-wrap">
+            <span>Tam Kesmesiz KÜB &amp; Monograf Arşivi</span>
+            <span class="px-1.5 py-0.5 rounded text-[0.625rem] font-mono border ${persisted ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/60' : 'bg-amber-950/60 text-amber-200 border-amber-700/60'}">
+              ${persisted ? 'Kalıcı Depolama Aktif' : 'Geçici Depolama'}
+            </span>
+          </div>
+          <div id="text-offline-deep-pack-status" class="text-[0.6875rem] text-slate-400 mt-0.5">
             ${packDone
-              ? `Tamamı cihazda önbelleklendi (${packTotal}/${packTotal} dosya • çevrimdışı hazır)`
-              : `Temel arama + etkileşim hazır; isteğe bağlı tam KÜB arşivi: ${packCached}/${packTotal} dosya`}
+              ? `Tamamı IndexedDB'de kalıcı önbelleklendi (${packTotal}/${packTotal} parça${archiveRawMb ? ` • ${archiveRawMb} MB kesmesiz` : ''})`
+              : `Kesmesiz 20 bölümlü TİTCK KÜB arşivi: ${packCached}/${packTotal} parça (%${pct})${archiveRawMb ? ` • Toplam ~${archiveRawMb} MB ham (${archiveGzipMb} MB indirme)` : ''}`}
           </div>
         </div>
-        <button type="button" id="btn-download-offline-deep-pack" class="btn-compact shrink-0 px-2.5 py-1 rounded-md text-[0.75rem] font-semibold border transition-colors cursor-pointer ${packDone ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/70' : 'bg-sky-950/80 hover:bg-sky-900 text-sky-200 border-sky-600/70'}" ${packDownloading ? 'disabled' : ''}>
-          ${packDownloading ? 'İndiriliyor...' : (packDone ? 'Hazır ✓' : 'Paketi İndir')}
-        </button>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          <button type="button" id="btn-download-offline-deep-pack" class="btn-compact px-2.5 py-1 rounded-md text-[0.75rem] font-semibold border transition-colors cursor-pointer ${packDone ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/70' : 'bg-sky-950/80 hover:bg-sky-900 text-sky-200 border-sky-600/70'}" ${packDownloading ? 'disabled' : ''}>
+            ${packDownloading ? 'İndiriliyor...' : (packDone ? 'Hazır ✓' : (packCached > 0 ? 'Devam Et' : 'Arşivi İndir'))}
+          </button>
+          ${packDownloading ? `
+            <button type="button" id="btn-pause-offline-deep-pack" class="btn-compact px-2 py-0.5 rounded text-[0.6875rem] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">Duraklat</button>
+          ` : (!persisted && storageSupported ? `
+            <button type="button" id="btn-request-persistent-storage" class="btn-compact px-2 py-0.5 rounded text-[0.6875rem] bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 border border-amber-700/60 cursor-pointer" title="Tarayıcının >90 MB çevrimdışı KÜB arşivini temizlememesi için kalıcı depolama izni isteyin">Depolama İzni İste</button>
+          ` : '')}
+        </div>
       </div>
+      ${(packCached > 0 || packDownloading) ? `
+        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div id="bar-offline-deep-pack-progress" class="h-full bg-sky-400 transition-all duration-200" style="width: ${pct}%"></div>
+        </div>
+      ` : ''}
+      ${quotaMb ? `
+        <div class="flex items-center justify-between text-[0.625rem] text-slate-400 font-mono">
+          <span>Tarayıcı kullanımı: ${usageMb} MB / ${quotaMb} MB kota</span>
+          ${offlinePack?.archivedPdfDocuments ? `<span>${offlinePack.archivedPdfDocuments.toLocaleString('tr-TR')} KÜB PDF • ${offlinePack.totalAtcs || 0} ATC</span>` : ''}
+        </div>
+      ` : ''}
     </div>
   `;
 

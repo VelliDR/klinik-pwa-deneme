@@ -518,12 +518,23 @@ function escalateTierByOne(tier: UnifiedRiskTier): UnifiedRiskTier {
  * yükselticilerini (eGFR <30, Child-Pugh B/C, K+ ≤3.5 veya ≥5.0) uygular.
  */
 export function evaluatePddiMonographsForPrescription(
-  drugs: Array<{ brand?: string; name?: string; generic?: string; atcCode?: string; atc?: string; route?: DrugRouteCode | string }>,
+  drugs: Array<{
+    brand?: string;
+    name?: string;
+    generic?: string;
+    atcCode?: string;
+    atc?: string;
+    route?: DrugRouteCode | string;
+    timingSeparated2to4h?: boolean;
+    isPrn?: boolean;
+    isNewStartLt30d?: boolean;
+  }>,
   patientContext?: {
     egfr?: number | null;
     childPughClass?: 'A' | 'B' | 'C' | null;
     baselineK?: number | null;
     ageYears?: number | null;
+    admissionUnit?: string | null;
   }
 ): PddiMonographMatch[] {
   if (!cachedBundle || !Array.isArray(drugs) || drugs.length < 2) return [];
@@ -533,7 +544,15 @@ export function evaluatePddiMonographsForPrescription(
     const atc = String(d.atcCode || d.atc || '').trim().toUpperCase();
     const generic = String(d.generic || '').trim().toLowerCase();
     const route = inferDrugRoute({ route: d.route as string | undefined, brand, atcCode: atc });
-    return { brand, atc, generic, route };
+    return {
+      brand,
+      atc,
+      generic,
+      route,
+      timingSeparated2to4h: Boolean(d.timingSeparated2to4h),
+      isPrn: Boolean(d.isPrn),
+      isNewStartLt30d: Boolean(d.isNewStartLt30d)
+    };
   });
 
   const matches: PddiMonographMatch[] = [];
@@ -615,6 +634,32 @@ export function evaluatePddiMonographsForPrescription(
       ) {
         escalatedTier = escalateTierByOne(escalatedTier);
         escalationNotes.push(`Yüksek bazal potasyum (K⁺ ${patientContext.baselineK} mEq/L) nedeniyle hiperkalemi riski yükseltildi.`);
+      }
+
+      // Faz 7: Uygulama Zamanı Ayrımı (≥2–4 saat): Yalnızca ORAL_GI_ONLY şelasyon/emilim çiftlerini pasifleştir;
+      // GASTRIC_PH (PPİ 24 saat pH etkisi) veya Klopidogrel+PPİ (12 saat ayrım etkisiz!) ASLA bastırılmaz!
+      const pairTimingSeparated = a.timingSeparated2to4h || b.timingSeparated2to4h;
+      const isGastricPhCat = mono.interaction_category.includes('GASTRIC_PH');
+      const isClopidogrelPpi =
+        (mono.atc_a === 'B01AC04' && mono.atc_b.startsWith('A02BC')) ||
+        (mono.atc_b === 'B01AC04' && mono.atc_a.startsWith('A02BC'));
+      if (pairTimingSeparated && mono.route_scope === 'ORAL_GI_ONLY' && !isGastricPhCat && !isClopidogrelPpi) {
+        escalatedTier = 'B';
+        escalationNotes.push('≥2–4 saat uygulama zamanı ayrımı onaylandı; GI şelasyon/emilim uyarısı pasif doğrulamaya (B) indirildi.');
+      } else if (pairTimingSeparated && (isGastricPhCat || isClopidogrelPpi)) {
+        escalationNotes.push('DİKKAT: Zaman ayrımı (2–4 saat) PPİ kaynaklı 24 saatlik gastrik pH veya CYP2C19 blokajını ÖNLEMEZ!');
+      }
+
+      // Faz 7: Duke (2013) Çift Yönlü Normal Lab De-eskalasyonu (sadece Kademe D hiperkalemi — X asla düşürülmez)
+      if (
+        escalatedTier === 'D' &&
+        esc.includes('hyperkalemia_k_ge_5') &&
+        typeof patientContext?.egfr === 'number' && patientContext.egfr >= 90 &&
+        typeof patientContext?.ageYears === 'number' && patientContext.ageYears < 60 &&
+        typeof patientContext?.baselineK === 'number' && patientContext.baselineK <= 4.3
+      ) {
+        escalatedTier = 'C';
+        escalationNotes.push(`Duke (2013) normal lab bağlamı (eGFR ${patientContext.egfr}, K⁺ ${patientContext.baselineK}, yaş ${Math.round(patientContext.ageYears)}): D → C izleme indirildi.`);
       }
 
       matches.push({

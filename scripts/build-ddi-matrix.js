@@ -95,13 +95,25 @@ if (MASTER_FILE) {
 
 const NEGATIVE_EVIDENCE_EXCLUDED_ATC_PAIRS = new Set([
   'A02BC02:B01AC04', // Clopidogrel + Pantoprazole (FDA Plavix / CPIC 2022)
+  'A02BC02:B01AA03', // Warfarin + Pantoprazole (Carollo 2024 / Malavé 2025: CYP2C19-independent PPI)
+  'A02BC02:N05BA01', // Diazepam + Pantoprazole (no clinically significant CYP2C19 inhibition)
+  'A02BC02:N06AB04', // Citalopram + Pantoprazole (Malavé 2025 negative control)
+  'A02BC02:N06AB10', // Escitalopram + Pantoprazole (Malavé 2025 negative control)
+  'A02BC02:C10AA05', // Atorvastatin + Pantoprazole (no significant CYP3A4/2C19 DDI)
   'J02AC03:M04AC01', // Colchicine + Voriconazole (no P-gp inhibition)
   'C10AA03:J05AE03', // Pravastatin + Ritonavir (ACTG A5047)
-  'A02BC01:L01EA01', // Imatinib + Omeprazole (FDA Gleevec PK trial)
+  'A02BC01:L01EA01', // Imatinib + Omeprazole (FDA Gleevec PK trial — Bossaer 2022 negative control)
   'A02BC02:L01EA01', // Imatinib + Pantoprazole
   'A02BC05:L01EA01', // Imatinib + Esomeprazole
   'A02BC01:L01EA05', // Ponatinib + Omeprazole
   'C10AA03:J01FA10', // Pravastatin + Azithromycin (CYP3A4-independent safe alternative)
+  'C10AA01:J01FA10', // Simvastatin + Azithromycin (Azithromycin does NOT inhibit CYP3A4 — safe macrolide switch)
+  'C10AA05:J01FA10', // Atorvastatin + Azithromycin (safe macrolide switch)
+  'C07AB07:N06AB03', // Bisoprolol + Fluoxetine (CYP2D6-independent beta-blocker safe alternative)
+  'C07AB07:N06AB05', // Bisoprolol + Paroxetine (EJCP 2022 safe beta-blocker alternative)
+  'C07AB07:N06AX12', // Bisoprolol + Bupropion (CYP2D6-independent beta-blocker)
+  'C07AB03:N06AB03', // Atenolol + Fluoxetine (renal-cleared CYP2D6-independent beta-blocker)
+  'C07AB03:N06AB05', // Atenolol + Paroxetine
   'C01AA05:C03DA01', // Digoxin + Spironolactone (K-sparing; not hypokalemic)
   'C01AA05:C03DA04', // Digoxin + Eplerenone
   'C03AA03:C09AA03', // HCTZ + Lisinopril (approved FDC)

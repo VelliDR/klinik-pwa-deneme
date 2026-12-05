@@ -213,3 +213,21 @@ npx tsx tests/test_monograph_pddi_gate.ts
 # 5. Üretim PWA derlemesi (Workbox SW + Precache)
 npm run build
 ```
+
+---
+
+## 8. Faz 5–9 Güncellemesi (5 Aralık 2026 — `v3.2.0`)
+
+Karşılaştırmalı DDI/HDI literatür analizi (`Malavé 2025`, `Carollo 2024`, `Bossaer 2022`, `Pehlivanli 2022`, `EJCP 2022`, `PMC7417902`, `Klomp 2020`, `Bakker 2024 SIMPLIFY`, `Duke 2013`, `Lapi 2013`, `Yeung 2015`, `BMC Medicine 2026 DBI`, `Babos 2021`, `Tucker 2018`, `Saper 2008`, `Cnudde 2024 BABINE`, `Danan 2016 RUCAM`, `Gahr 2022`) ve kesmesiz tam TİTCK KÜB arşivi hedefi doğrultusunda aşağıdaki ölçülebilir iyileştirmeler tamamlanmıştır:
+
+| Gösterge | Faz 4B (`30 Kasım 2026`) | Faz 5–9 Sonrası (`5 Aralık 2026`) | Fark / Etki |
+| :--- | :---: | :---: | :--- |
+| **Otomatik Test Paketi (`npm test` + ETL)** | 17 PWA + 18 ETL | **19 / 19 PWA** + **23 / 23 ETL** YEŞİL | `+2` yeni kapı (`test_kub_full_archive.ts`, `test_external_literature_benchmark.ts`) |
+| **TİTCK KÜB Karakter Sınırı & Bölüm Kapsamı** | `1.600` krk. kesmeli · 14 harf JSON (`~6,8 MB`) | **Sınırsız (0 kesme)** · **5.288 / 5.320 PDF (`%99,4`, `207,4M` krk.)** · 20 KÜB bölümü · **85 ATC-2 `.json.gz`** (`52,47 MB` ham / `15,10 MB` GZIP; master ile `63,41 MB` ham / `18,00 MB` GZIP) | `652` ATC'de Bölüm 4.5 > 1.600 krk. (maks. `57.264` krk.); `1.164` Bölüm 4.4, `1.203` Bölüm 4.6, **`164` çoklu rota**, **`693` Gahr (2022) jenerik farkı**, **`197` OCR PDF** |
+| **Kalıcı Tarayıcı Depolama (90+ MB Hazır)** | Workbox CacheStorage (`6 MB` tavan) | **Dedike `KlinikKubArchiveDB` (IndexedDB)** + `navigator.storage.persist()` + `DecompressionStream('gzip')` | Kota göstergesi, duraklatılabilir/sürdürülebilir 4-worker indirme |
+| **W3C PDDI-CDS Etkileşim Monografı** | `3.045` (`1.660` KÜB alıntısı) | **`4.172`** (`3.490` KÜB alıntısı `%100` birebir doğrulamalı; `Tier X: 418`, `D: 2.442`, `C: 1.287`, `B: 25`) | **`+1.127` (+%37,0)** yeni kanıtlı çift; `0` CHK ihlali |
+| **Liverpool GRADE (`HIGH_1` / `MODERATE_2`)** | `HIGH_1: 11` · `MODERATE_2: 74` (Toplam `85`) | **`HIGH_1: 60`** · **`MODERATE_2: 98`** (Toplam **`158`**) | **`HIGH_1` +%445 (5,4×)**; `184` canlı PubMed doğrulanmış hakemli çalışma/kılavuz çapası |
+| **RxNorm Kavram Kapsamı (Canlı RxNav)** | `212` kavram | **`263` kavram** (`+51` onkoloji TKI/CDK4/6/BTK/BCL2, transplant, HIV/HCV, psikiyatri) | `0` RxCUI çakışması; Malavé 2025 CYP2C19 düzeltmeleri (`Fluoksetin` güçlü, `Omeprazol` zayıf + klopidogrel korumalı) |
+| **HDI / SDI Takviye & Bitkisel Kataloğu** | `78` bileşen · `116` kural · `194` kaynak | **`83` bileşen · `126` kural · `200` kaynak / `292` alıntı** | `4` tağşiş kalkanı (Tucker 2018 / Saper 2008), `15` ConPhyMP, NaPDI çevirisel tavan kilidi, EGCG+Bortezomib, Berberin+CNI |
+| **Etkileşimli Nedensellik & Yönetişim** | Statik DIPS notu · 200 kayıt `localStorage` | **DIPS (Horn 2007) + BABINE (Cnudde 2024) + Updated RUCAM (Danan 2016)** · Sınırsız IndexedDB Override Analitiği (CSV/JSON) · **İkili Bağımsız Hakem Kapısı** | Öz-onay mekanik olarak engellenir (`author_draft_unreviewed` korunur) |
+| **Dış Literatür Benchmark (`test_external_literature_benchmark.ts`)** | Yok | **TP=`15`, TN=`10`, FP=`0`, FN=`0`** · Duyarlılık **`%100,0`** · Özgüllük **`%100,0`** · PPD **`%100,0`** · NPD **`%100,0`** | Klomp 2020 DDGI, Bakker 2024 SIMPLIFY ICU, Duke 2013 normal lab, Lapi 2013 ≤30g (`RR 1,82`), Yeung 2015 renal AUCR, Geriatrik DBI ve Discordance UI doğrulandı |

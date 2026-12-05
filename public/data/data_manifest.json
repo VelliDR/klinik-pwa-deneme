@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30",
+  "generatedAt": "2026-12-05",
   "masterBuildDate": "2026-11-21",
   "sources": {
     "prices": {
@@ -42,19 +42,19 @@
     },
     "ddi": {
       "label": "İlaç & Besin Etkileşim Matrisi + W3C PDDI-CDS",
-      "snapshotDate": "2026-11-30",
+      "snapshotDate": "2026-12-05",
       "recordCount": 81366,
-      "pddiMonographCount": 2749,
+      "pddiMonographCount": 4172,
       "staleAfterDays": 365,
       "criticalAfterDays": 730,
-      "sourceName": "W3C PDDI-CDS (2.749 Kanıtlı TR Monograf: TİTCK KÜB, FDA SPL, ANSM 2023, FDA CYP, Hakemli Kılavuz/Çalışmalar) + DDInter 2.0"
+      "sourceName": "W3C PDDI-CDS (4.172 Kanıtlı TR Monograf: 5.270 Kesmesiz TİTCK KÜB PDF. FDA SPL. ANSM 2023. FDA CYP. 184 Hakemli Kılavuz/Çalışma Çapası) + DDInter 2.0"
     },
     "supplements": {
       "label": "Takviye, Vitamin & Türk Bitkisel Etkileşim Kataloğu (HDI/SDI)",
-      "snapshotDate": "2026-11-30",
-      "recordCount": 144,
-      "supplementCount": 78,
-      "sourceCount": 194,
+      "snapshotDate": "2026-12-05",
+      "recordCount": 154,
+      "supplementCount": 83,
+      "sourceCount": 200,
       "staleAfterDays": 365,
       "criticalAfterDays": 730,
       "sourceName": "EMA HMPC/EPAR, PubMed/Crossref DOI, NIH LiverTox, OpenFDA SPL, TİTCK KÜB, ANSM 2023"
@@ -69,8 +69,9 @@
     }
   },
   "offline_integrity_sha256": {
-    "pddi_monographs_tr": "d41a62afff4e7f4474674f5e0c6b8fbe9202e63614b355b671f1c749a297342d",
-    "clinical_monographs": "672d5751d42c891be09f13a77ec59b784bf93f3325a17a8396c9ba9747780f04",
-    "supplement_interactions_tr": "a07630d29e40b838cd50fb6831f09080528a1bab6721b81a57f580263bc467e0"
+    "pddi_monographs_tr": "455ed7c8bbc1a0d61b04b0f12d8d2488000f3d6ebb67f0534b684c06dfff9a00",
+    "clinical_monographs": "8acdc860d2a72a662369a602c4b90af5ead7361d475a37fb9e7753f7fc39296f",
+    "supplement_interactions_tr": "0b265ec4a39835e41c276543a56c643a9ac125c4a591af9b493b2b66b2a5614a",
+    "kub_index": "92e71172041b23da2964462132f52fb2aecdf9be5ee79652c5d1c373d8ebc7b2"
   }
 }

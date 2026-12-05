@@ -46,13 +46,32 @@ assert.strictEqual(suppIds.size, catalog.supplements.length, 'All supplement IDs
 
 const BANNED_BOILERPLATE = /dikkatli\s*kullan[ıi]n[ıi]z|dikkatli\s*olunmal[ıi]d[ıi]r|yak[ıi]n\s*izlem\s*yap[ıi]lmal[ıi]d[ıi]r\./i;
 
-// Yerel TİTCK KÜB indeksi ([CHK-SUP-A2] birebir alıntı çapraz doğrulaması)
+// Yerel TİTCK KÜB indeksi ([CHK-SUP-A2] birebir alıntı çapraz doğrulaması — v3 ATC-2 .json.gz)
 const localKubIndex = new Map<string, string>();
-for (const f of fs.readdirSync('public/data/kub').filter(x => x.endsWith('.json'))) {
-  const shard = JSON.parse(fs.readFileSync(`public/data/kub/${f}`, 'utf8')) as Record<string, Record<string, unknown>>;
+const kubShardsDir = 'public/data/kub/shards';
+const shardGzFiles = fs.existsSync(kubShardsDir)
+  ? fs.readdirSync(kubShardsDir).filter(x => x.endsWith('.json.gz'))
+  : [];
+for (const f of shardGzFiles) {
+  const shard = JSON.parse(zlib.gunzipSync(fs.readFileSync(`${kubShardsDir}/${f}`)).toString('utf8')) as Record<string, Record<string, unknown>>;
   for (const [atc, rec] of Object.entries(shard)) {
-    const joined = Object.values(rec || {}).filter(v => typeof v === 'string').join(' ');
-    localKubIndex.set(atc.toUpperCase(), normalizeTrForQuoteMatch(joined));
+    const parts: string[] = [];
+    for (const v of Object.values(rec || {})) {
+      if (typeof v === 'string') parts.push(v);
+    }
+    if (rec?.routes && typeof rec.routes === 'object') {
+      for (const rv of Object.values(rec.routes as Record<string, Record<string, unknown>>)) {
+        for (const v of Object.values(rv || {})) {
+          if (typeof v === 'string') parts.push(v);
+        }
+      }
+    }
+    if (Array.isArray(rec?.gdiff)) {
+      for (const d of rec.gdiff as Array<{ txt?: string }>) {
+        if (typeof d?.txt === 'string') parts.push(d.txt);
+      }
+    }
+    localKubIndex.set(atc.toUpperCase(), normalizeTrForQuoteMatch(parts.join(' ')));
   }
 }
 

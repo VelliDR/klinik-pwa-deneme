@@ -538,10 +538,10 @@
       {
         "source_id": "TITCK_KUB_N02AX02_1",
         "source_type": "TITCK_KUB",
-        "identifier": "TİTCK KÜB N02AX02 · CONTRAMAL 50 MG 20 KAPSUL (Bölüm 4.5 Etkileşimler)",
+        "identifier": "TİTCK KÜB N02AX02 · CONTRAMAL RETARD 100 MG 30 TABLET (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "CONTRAMAL, MAO inhibitörleri ile kombine edilmemelidir (bölüm 4.3’e bakınız)."
+        "source_quote_verbatim": "CONTRAMAL RETARD, MAO inhibitörleri ile kombine edilmemelidir (Bkz. Bölüm 4.3)."
       }
     ],
     "review_governance": {
@@ -1675,7 +1675,7 @@
         "identifier": "TİTCK KÜB J01FA09 · CLARICIDE 500 MG 14 TABLET (Bölüm 4.3 Kontrendikasyonlar)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.3 Kontrendikasyonlar",
-        "source_quote_verbatim": "Klaritromisinin tikagrelor ya da ranolazin ile birlikte kullanılması kontrendikedir."
+        "source_quote_verbatim": "Klaritromisinin tikagrelor, ivabradin ya da ranolazin ile birlikte kullanılması kontrendikedir."
       },
       {
         "source_id": "TITCK_KUB_J01FA09_2",
@@ -2337,7 +2337,7 @@
         "identifier": "TİTCK KÜB J01XA01 · VANKOMYL 1000 MG IV INFUZYONLUK COZELTI HAZIRLAMAK ICIN LIYOFILIZE TOZ (1 FLAKON) (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "Vankomisinin anestezik ajanlarla eş zamanlı kullanımı, eritema, histamin benzeri flushing ve anaflaktoid reaksiyonlarla ilişkilendirilmiştir."
+        "source_quote_verbatim": "Vankomisinin ve anestezik ajanlarla eş zamanlı uygulanması, eritem, histamin benzeri flushing ve anaflaktoid reaksiyonlarla ilişkilendirilmiştir (bkz. Bölüm 4.4)."
       }
     ],
     "review_governance": {
@@ -2574,7 +2574,7 @@
         "identifier": "TİTCK KÜB B01AC06 · ASINPIRINE 100 MG 100 TABLET (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "İbuprofen: İbuprofenin eş zamanlı kullanımı, asetilsalisilik asit tarafından indüklenen geri dönüşümsüz platelet inhibisyonunu antagonize eder."
+        "source_quote_verbatim": "İbuprofenin eş zamanlı kullanımı, asetilsalisilik asit tarafından indüklenen geri dönüşümsüz platelet inhibisyonunu antagonize eder."
       }
     ],
     "review_governance": {
@@ -2764,7 +2764,7 @@
         "identifier": "TİTCK KÜB B01AF01 · RIVOKSAR 10 MG FILM KAPLI TABLET (10 TABLET) (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "Örneğin, güçlü bir CYP3A4 inhibitörü ve orta derecede bir P-gp inhibitörü olarak kabul edilen klaritromisin (günde iki kez 500 mg), ortalama rivaroksaban EAA değerinde 1,5 kat, Cmaks değerinde ise 1,4 kat artışa yol açmaktadır."
+        "source_quote_verbatim": "Rivaroksabanın ketokonazol (günde bir kez 400 mg) veya ritonavir ile (günde iki kez 600 mg) eş zamanlı kullanımı, farmakodinamik etkilerde kanama riskinin artmasına yol açabilecek anlamlı artışlarla birlikte"
       }
     ],
     "review_governance": {
@@ -5465,7 +5465,7 @@
         "identifier": "TİTCK KÜB L04AX03 · EMTHEXATE 2,5 MG 100 TABLET (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "Düzenli alkol tüketimi ve diğer hepatotoksik tıbbi ürünlerle aynı zamanda kullanıldığında metotreksatın hepatotoksik bir etki gösterme olasılığı artar"
+        "source_quote_verbatim": "Düzenli alkol tüketimi ve diğer hepatotoksik tıbbi ürünlerle eş zamanlı kullanılması metotreksatın hepatotoksik etkilerinin görülme olasılığını arttırır."
       }
     ],
     "review_governance": {
@@ -7330,7 +7330,7 @@
         "identifier": "TİTCK KÜB J01GB03 · GENTA 20 MG 1 AMPUL (Bölüm 4.5 Etkileşimler)",
         "effective_date": "2026-11-21",
         "section": "Bölüm 4.5 Etkileşimler",
-        "source_quote_verbatim": "Sefalosporinler ile özellikle de sefalotin ve sefaloridin ile diğer aminoglikozitler ve vankomisin birlikte kullanıldığında nefrotoksisite riski artar."
+        "source_quote_verbatim": "Sefalosporinlerin, özellikle sefaloridin’in gentamisin ile birlikte kullanımı nefrotoksisite riskini artırabilir."
       }
     ],
     "review_governance": {

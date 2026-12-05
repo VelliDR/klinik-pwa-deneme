@@ -10,6 +10,7 @@ assert.ok(fs.existsSync('public/icons/icon-512.png'), 'public/icons/icon-512.png
 assert.ok(fs.existsSync('public/data/medicines.json'), 'public/data/medicines.json must exist');
 assert.ok(fs.existsSync('public/data/clinical_monographs.json'), 'public/data/clinical_monographs.json must exist');
 assert.ok(fs.existsSync('public/data/clinical_monographs_master.json'), 'public/data/clinical_monographs_master.json must exist');
+assert.ok(fs.existsSync('public/data/clinical_monographs_master.json.gz'), 'public/data/clinical_monographs_master.json.gz must exist');
 assert.ok(fs.existsSync('public/data/atc_knowledge_base.json'), 'public/data/atc_knowledge_base.json must exist');
 assert.ok(fs.existsSync('public/data/atc_icd10_sozluk.json'), 'public/data/atc_icd10_sozluk.json must exist');
 assert.ok(fs.existsSync('public/data/ddi_matrix.json'), 'public/data/ddi_matrix.json must exist');
@@ -19,9 +20,13 @@ assert.ok(fs.existsSync('public/schema/PddiMonograph.schema.json'), 'public/sche
 assert.ok(fs.existsSync('public/data/data_manifest.json'), 'public/data/data_manifest.json must exist');
 assert.ok(fs.existsSync('public/manifest.json'), 'public/manifest.json must exist');
 
-const KUB_SHARD_LETTERS = ['A', 'B', 'C', 'D', 'G', 'H', 'J', 'L', 'M', 'N', 'P', 'R', 'S', 'V'];
-for (const letter of KUB_SHARD_LETTERS) {
-    assert.ok(fs.existsSync(`public/data/kub/kub_${letter}.json`), `public/data/kub/kub_${letter}.json must exist`);
+assert.ok(fs.existsSync('public/data/kub/kub_index.json'), 'public/data/kub/kub_index.json must exist');
+const kubIdx = JSON.parse(fs.readFileSync('public/data/kub/kub_index.json', 'utf8'));
+const kubShardKeys = Object.keys(kubIdx.shards || {});
+assert.ok(kubShardKeys.length >= 75, `Expected >= 75 ATC-2 KÜB shards (Found: ${kubShardKeys.length})`);
+assert.strictEqual(kubIdx.untruncated, true, 'kub_index.json must indicate untruncated=true');
+for (const sk of kubShardKeys) {
+    assert.ok(fs.existsSync(`public/data/kub/${kubIdx.shards[sk].file}`), `public/data/kub/${kubIdx.shards[sk].file} must exist`);
 }
 
 const icon192Stat = fs.statSync('public/icons/icon-192.png');
@@ -153,20 +158,25 @@ assert.ok(viteConfigContent.includes('data/ddi_matrix.json'), 'ddi_matrix.json m
 assert.ok(viteConfigContent.includes('data/pddi_monographs_tr.json'), 'pddi_monographs_tr.json must be in includeAssets');
 assert.ok(viteConfigContent.includes('data/supplement_interactions_tr.json'), 'supplement_interactions_tr.json must be in includeAssets');
 assert.ok(viteConfigContent.includes('data/data_manifest.json'), 'data_manifest.json must be in includeAssets');
-assert.ok(!viteConfigContent.includes('data/kub/kub_A.json'), 'Heavy KÜB shards must use CacheFirst runtime caching instead of bloating initial precache');
-assert.ok(!viteConfigContent.includes('data/clinical_monographs_master.json'), 'Heavy 8MB master monographs must use CacheFirst runtime caching instead of bloating initial precache');
+assert.ok(viteConfigContent.includes('data/kub/kub_index.json'), 'kub_index.json must be in includeAssets');
+assert.ok(!viteConfigContent.includes('data/kub/kub_A.json'), 'Heavy KÜB shards must use IndexedDB / runtime caching instead of bloating initial precache');
+assert.ok(!viteConfigContent.includes('data/clinical_monographs_master.json'), 'Heavy master monographs must use IndexedDB / runtime caching instead of bloating initial precache');
+assert.ok(viteConfigContent.includes('maxEntries: 500'), 'Workbox runtime cache maxEntries must be >= 500 to avoid evicting ATC-2 shards');
 assert.ok(viteConfigContent.includes('CacheFirst'), 'CacheFirst runtime caching must be configured for medical data');
 console.log('✓ vite.config.ts tiered Workbox and zero-duplicate offline cache configuration verified');
 
 // 5. Test PWA Lifecycle Manager & Deep Offline Pack (src/pwa.ts)
-import { setupPWA, OFFLINE_DEEP_PACK_URLS, getOfflineDeepPackStatus } from '../src/pwa';
+import { setupPWA, OFFLINE_DEEP_PACK_URLS, getOfflineDeepPackStatus, getStorageQuotaReport } from '../src/pwa';
 assert.doesNotThrow(() => {
     setupPWA();
 }, 'setupPWA should execute cleanly in non-browser/headless runtime without throwing');
-assert.strictEqual(OFFLINE_DEEP_PACK_URLS.length, 15, 'Deep offline pack must include master monographs + 14 KÜB shards');
+assert.ok(OFFLINE_DEEP_PACK_URLS.length >= 2, 'Deep offline pack base URLs must include kub_index + master monographs');
 const deepStatus = await getOfflineDeepPackStatus();
-assert.strictEqual(deepStatus.totalCount, 15);
-console.log('✓ src/pwa.ts setupPWA and 15-file deep offline pack verified');
+assert.ok(deepStatus.totalCount >= 76, `Deep offline pack must track >= 76 ATC-2 shards + master (Found: ${deepStatus.totalCount})`);
+assert.ok(deepStatus.archiveRawBytes > 40 * 1024 * 1024, 'Untruncated archive raw bytes must exceed 40 MB');
+const quotaRep = await getStorageQuotaReport();
+assert.strictEqual(typeof quotaRep.persisted, 'boolean');
+console.log(`✓ src/pwa.ts setupPWA, persistent storage API & ${deepStatus.totalCount}-part deep offline pack verified (${(deepStatus.archiveRawBytes / (1024 * 1024)).toFixed(1)} MB raw / ${(deepStatus.archiveGzipBytes / (1024 * 1024)).toFixed(1)} MB GZIP)`);
 
 // 6. Verify Production Distribution (dist/sw.js zero-duplicate precache & manifest)
 if (fs.existsSync('dist')) {

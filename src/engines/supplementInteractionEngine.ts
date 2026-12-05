@@ -39,6 +39,12 @@ export interface SupplementPerioperativeGuidance {
   preop_labs?: string[];
 }
 
+export type TranslationalEvidenceTier =
+  | 'HUMAN_CLINICAL_PK_OR_RCT'
+  | 'PBPK_OR_CONSENSUS'
+  | 'CASE_REPORT_ONLY'
+  | 'IN_VITRO_OR_ANIMAL_ONLY';
+
 export interface SupplementCatalogItem {
   id: string;
   category: SupplementCategory;
@@ -55,6 +61,12 @@ export interface SupplementCatalogItem {
   botanical_confusion_tr?: string;
   is_safe_reference?: boolean;
   legacy_ids?: string[];
+  /** Faz 8: ConPhyMP / CONSORT Botanik Standardizasyon ve Ontoloji Kimliği */
+  fda_unii?: string;
+  umls_cui?: string;
+  plant_part_tr?: string;
+  conphymp_extract_type?: 'A_QUANTIFIED' | 'B_STANDARDIZED' | 'C_WHOLE_OR_OTHER';
+  marker_compound_threshold_tr?: string;
 }
 
 export interface SupplementMonitoringItem {
@@ -128,6 +140,8 @@ export interface SupplementInteractionRule {
   special_context?: SupplementSpecialContext;
   action_tier: ActionTier;
   liverpool_grade: LiverpoolGradeLevel;
+  /** Faz 8: NaPDI Translasyonel Kanıt Katmanı (IN_VITRO_OR_ANIMAL_ONLY asla Tier X/D üretemez) */
+  translational_tier?: TranslationalEvidenceTier;
   dedupe_tier_rule_ids?: string[];
   summary_tr: string;
   mechanism_tr: string;
@@ -207,6 +221,8 @@ export interface SupplementAlertMatch {
   targetLabelTr: string;
   actionTier: ActionTier;
   liverpoolGrade: LiverpoolGradeLevel;
+  translationalTier?: TranslationalEvidenceTier;
+  conphympNoteTr?: string;
   summaryTr: string;
   mechanismTr: string;
   primaryDirectiveTr: string;
@@ -711,6 +727,17 @@ export function evaluateSupplementInteractions(
         }
       }
 
+      // Faz 8 NaPDI Translasyonel Koruma: Yalnızca in vitro / hayvan verisine dayanan bir kural
+      // ASLA kesintili X/D alarmı üretemez -> en fazla pasif C/B izleme indirilir!
+      const effectiveTier: ActionTier =
+        rule.translational_tier === 'IN_VITRO_OR_ANIMAL_ONLY' && (rule.action_tier === 'X' || rule.action_tier === 'D')
+          ? 'C'
+          : rule.action_tier;
+
+      const conphympParts: string[] = [];
+      if (item.plant_part_tr) conphympParts.push(`Kısım: ${item.plant_part_tr}`);
+      if (item.marker_compound_threshold_tr) conphympParts.push(`İşaretçi: ${item.marker_compound_threshold_tr}`);
+
       alerts.push({
         ruleId: rule.rule_id,
         supplementId: item.id,
@@ -720,8 +747,10 @@ export function evaluateSupplementInteractions(
         formulationLabelTr: activeFormLabel,
         matchedDrugs,
         targetLabelTr: rule.target_group_label_tr,
-        actionTier: rule.action_tier,
+        actionTier: effectiveTier,
         liverpoolGrade: rule.liverpool_grade,
+        translationalTier: rule.translational_tier,
+        conphympNoteTr: conphympParts.length > 0 ? conphympParts.join(' · ') : undefined,
         summaryTr: rule.summary_tr,
         mechanismTr: rule.mechanism_tr,
         primaryDirectiveTr: rule.primary_directive_tr,
@@ -911,6 +940,29 @@ const TIER_LABEL_TR: Record<ActionTier, string> = {
   A: 'Kademe A'
 };
 
+const TRANSLATIONAL_TIER_BADGE: Record<TranslationalEvidenceTier, { labelTr: string; cls: string; titleTr: string }> = {
+  HUMAN_CLINICAL_PK_OR_RCT: {
+    labelTr: 'NaPDI: İnsan PK/RKÇ',
+    cls: 'bg-emerald-950/80 text-emerald-200 border-emerald-500/70',
+    titleTr: 'İnsan klinik farmakokinetik çalışması veya randomize kontrollü çalışma ile doğrulanmıştır.'
+  },
+  PBPK_OR_CONSENSUS: {
+    labelTr: 'NaPDI: PBPK / Uzlaşı',
+    cls: 'bg-sky-950/80 text-sky-200 border-sky-500/70',
+    titleTr: 'Resmi düzenleyici uzlaşı (EMA HMPC / FDA / TİTCK) veya doğrulanmış PBPK modeline dayanır.'
+  },
+  CASE_REPORT_ONLY: {
+    labelTr: 'NaPDI: Olgu Bildirimi (İhtiyat)',
+    cls: 'bg-amber-950/80 text-amber-200 border-amber-500/70',
+    titleTr: 'Yalnızca klinik olgu bildirimlerine dayanır; Babos (2021) derlemesinde HDI olgularının %37,4\'ünde nedensellik doğrulanamamıştır (BABINE/DIPS ile değerlendiriniz).'
+  },
+  IN_VITRO_OR_ANIMAL_ONLY: {
+    labelTr: 'NaPDI: İn Vitro / Hayvan',
+    cls: 'bg-slate-800 text-slate-300 border-slate-600',
+    titleTr: 'Yalnızca in vitro veya hayvan verisine dayanır; insanda klinik olarak doğrulanmadığından kesintili X/D alarmı üretmez.'
+  }
+};
+
 export function renderSupplementAlertsHTML(res?: SupplementEvaluationResult | null): string {
   if (
     !res ||
@@ -983,6 +1035,10 @@ export function renderSupplementAlertsHTML(res?: SupplementEvaluationResult | nu
       `
       : '';
 
+    const transBadge = a.translationalTier && TRANSLATIONAL_TIER_BADGE[a.translationalTier]
+      ? `<span class="px-1.5 py-0.5 rounded border text-[0.625rem] font-mono ${TRANSLATIONAL_TIER_BADGE[a.translationalTier].cls}" data-translational-tier="${a.translationalTier}" title="${escapeHtml(TRANSLATIONAL_TIER_BADGE[a.translationalTier].titleTr)}">${escapeHtml(TRANSLATIONAL_TIER_BADGE[a.translationalTier].labelTr)}</span>`
+      : '';
+
     return `
       <div class="p-2.5 rounded-lg border ${boxCls} space-y-1.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -990,8 +1046,12 @@ export function renderSupplementAlertsHTML(res?: SupplementEvaluationResult | nu
             <span class="px-1.5 py-0.5 rounded border text-[0.625rem] uppercase tracking-wider font-mono ${stackTagCls}">${stackTagLabel}</span>
             <span>${headerTitle}</span>
           </div>
-          <span class="text-[0.6875rem] font-mono px-1.5 py-0.5 rounded border ${tierBadgeCls}">${escapeHtml(TIER_LABEL_TR[a.actionTier])}</span>
+          <div class="flex flex-wrap items-center gap-1">
+            ${transBadge}
+            <span class="text-[0.6875rem] font-mono px-1.5 py-0.5 rounded border ${tierBadgeCls}">${escapeHtml(TIER_LABEL_TR[a.actionTier])}</span>
+          </div>
         </div>
+        ${a.conphympNoteTr ? `<div class="text-[0.6875rem] text-teal-200/85 font-mono">ConPhyMP: ${escapeHtml(a.conphympNoteTr)}</div>` : ''}
         <div class="text-[0.75rem] font-semibold leading-snug">${escapeHtml(a.summaryTr)}</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[0.75rem]">
           <div class="p-1.5 rounded bg-slate-950/60 border border-white/10">

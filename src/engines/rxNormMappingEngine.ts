@@ -39,6 +39,11 @@ export interface RxNormConceptDefinition {
   pediatricHighAlert?: boolean;
   boxedWarning?: boolean;
   halfLifeHours?: number;
+  substrateSensitivity?: 'sensitive' | 'moderate_sensitive' | 'weak';
+  doseDependentInhibition?: {
+    enzyme: string;
+    noteTr: string;
+  };
   cypMetabolism?: {
     substrates?: string[];
     inhibitors?: string[];
@@ -1200,7 +1205,11 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Fluoxetine',
     atcCodes: ['N06AB03'],
     aliases: ['prozac', 'deprex', 'zedprex', 'fulsac', 'fluoksetin'],
-    drugClasses: ['ssri', 'serotonergic', 'bleeding_ssri_snri', 'cyp2d6_strong_inhibitor', 'cyp2d6_inhibitor', 'cyp2c19_moderate_inhibitor', 'qt_prolonging_conditional', 'long_half_life_washout_5wk'],
+    drugClasses: ['ssri', 'serotonergic', 'bleeding_ssri_snri', 'cyp2d6_strong_inhibitor', 'cyp2d6_inhibitor', 'cyp2c19_strong_inhibitor', 'cyp2c19_inhibitor', 'qt_prolonging_conditional', 'long_half_life_washout_5wk'],
+    doseDependentInhibition: {
+      enzyme: 'CYP2C19',
+      noteTr: 'Malavé (2025, CPT): Fluoksetin ≥40–60 mg/gün ve biriken norfluoksetin ile güçlü CYP2C19 ve CYP2D6 inhibitörüdür.'
+    },
     pediatricHighAlert: false,
     boxedWarning: true
   },
@@ -1472,7 +1481,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Colchicine',
     atcCodes: ['M04AC01'],
     aliases: ['kolşisin', 'colchicine', 'kolsin', 'kolposin', 'colchicum-dispert', 'colchicum dispert', 'colchicum'],
-    drugClasses: ['antigout', 'cyp3a4_pgp_inhibitor_fatal_toxicity_hard_stop', 'narrow_therapeutic_index', 'renal_egfr_cutoff_50'],
+    drugClasses: ['antigout', 'cyp3a4_pgp_inhibitor_fatal_toxicity_hard_stop', 'cyp3a4_substrate', 'pgp_substrate', 'narrow_therapeutic_index', 'renal_egfr_cutoff_50'],
     pediatricHighAlert: true,
     boxedWarning: true
   },
@@ -1527,8 +1536,8 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameTr: 'Siklosporin',
     displayNameEn: 'Cyclosporine',
     atcCodes: ['L04AD01', 'S01XA18'],
-    aliases: ['sandimmun', 'siklosporin', 'cyclosporine'],
-    drugClasses: ['calcineurin_inhibitor', 'immunosuppressive', 'cyp3a4_substrate', 'pgp_substrate', 'cyp3a4_moderate_inhibitor', 'hyperkalemic', 'nephrotoxic', 'narrow_therapeutic_index'],
+    aliases: ['sandimmun', 'cylorin', 'siklosporin', 'cyclosporine', 'ciclosporin'],
+    drugClasses: ['calcineurin_inhibitor', 'immunosuppressive', 'cyp3a4_substrate', 'pgp_substrate', 'cyp3a4_moderate_inhibitor', 'pgp_strong_inhibitor', 'pgp_inhibitor', 'oatp1b1_inhibitor', 'hyperkalemic', 'nephrotoxic', 'narrow_therapeutic_index'],
     pediatricHighAlert: true,
     boxedWarning: true
   },
@@ -1566,7 +1575,11 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Omeprazole',
     atcCodes: ['A02BC01'],
     aliases: ['losec', 'omeprazid', 'omeprazol', 'demeprazol'],
-    drugClasses: ['ppi', 'cyp2c19_moderate_inhibitor', 'cyp2c19_inhibitor', 'clopidogrel_inhibitor', 'qt_prolonging_conditional'],
+    drugClasses: ['ppi', 'cyp2c19_weak_inhibitor', 'cyp2c19_inhibitor', 'clopidogrel_inhibitor', 'qt_prolonging_conditional'],
+    doseDependentInhibition: {
+      enzyme: 'CYP2C19',
+      noteTr: 'Malavé (2025, CPT): 20–40 mg/gün dozunda CYP2C19 üzerine genel inhibitör gücü zayıftır (AUCR <2); ancak klopidogrel biyoaktivasyon blokajı kuralı korunur.'
+    },
     pediatricHighAlert: false
   },
   {
@@ -1577,7 +1590,11 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Esomeprazole',
     atcCodes: ['A02BC05'],
     aliases: ['nexium', 'esomeprazol', 'esom'],
-    drugClasses: ['ppi', 'cyp2c19_moderate_inhibitor', 'cyp2c19_inhibitor', 'clopidogrel_inhibitor', 'qt_prolonging_conditional'],
+    drugClasses: ['ppi', 'cyp2c19_weak_inhibitor', 'cyp2c19_inhibitor', 'clopidogrel_inhibitor', 'qt_prolonging_conditional'],
+    doseDependentInhibition: {
+      enzyme: 'CYP2C19',
+      noteTr: 'Malavé (2025, CPT): Esomeprazol genel CYP2C19 substratlarında zayıf inhibitör sınıfındadır; klopidogrel biyoaktivasyon kuralı korunur.'
+    },
     pediatricHighAlert: false
   },
   {
@@ -1968,7 +1985,7 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     displayNameEn: 'Carvedilol',
     atcCodes: ['C07AG02'],
     aliases: ['karvedilol', 'carvedilol', 'dilatrend', 'coronis', 'kinetra'],
-    drugClasses: ['beta_blocker', 'bradycardia_agent', 'cyp2d6_substrate'],
+    drugClasses: ['beta_blocker', 'bradycardia_agent', 'cyp2d6_substrate', 'pgp_inhibitor'],
     pediatricHighAlert: false
   },
   {
@@ -2577,6 +2594,566 @@ export const OFFLINE_RXNORM_CONCEPTS: RxNormConceptDefinition[] = [
     atcCodes: ['A10BB09'],
     aliases: ['diamicron', 'betanorm', 'glumikron', 'gliklazid', 'gliclazide'],
     drugClasses: ['sulfonylurea', 'hypoglycemic', 'cyp2c9_substrate'],
+    pediatricHighAlert: false
+  },
+
+  // --- 10. HIGH-RISK ORAL ANTINEOPLASTICS (ONCOLOGY — FAZ 6; Bossaer 2022 / Carollo 2024) ---
+  {
+    canonicalKey: 'imatinib',
+    rxCui: '282388',
+    displayNameTr: 'İmatinib',
+    displayNameEn: 'Imatinib',
+    atcCodes: ['L01EA01'],
+    aliases: ['glivec', 'gleevec', 'glimatine', 'imatinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'cyp3a4_moderate_inhibitor', 'pgp_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: false
+  },
+  {
+    canonicalKey: 'dasatinib',
+    rxCui: '475342',
+    displayNameTr: 'Dasatinib',
+    displayNameEn: 'Dasatinib',
+    atcCodes: ['L01EA02'],
+    aliases: ['sprycel', 'sprytinib', 'dafanib', 'dasatinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'qt_prolonging_possible', 'bleeding_antiplatelet'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'nilotinib',
+    rxCui: '662281',
+    displayNameTr: 'Nilotinib',
+    displayNameEn: 'Nilotinib',
+    atcCodes: ['L01EA03'],
+    aliases: ['tasigna', 'nitinab', 'nilotinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'qt_prolonging_known', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'bosutinib',
+    rxCui: '1307619',
+    displayNameTr: 'Bosutinib',
+    displayNameEn: 'Bosutinib',
+    atcCodes: ['L01EA04'],
+    aliases: ['bosulif', 'bosutinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'pgp_substrate'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'ponatinib',
+    rxCui: '1364347',
+    displayNameTr: 'Ponatinib',
+    displayNameEn: 'Ponatinib',
+    atcCodes: ['L01EA05'],
+    aliases: ['iclusig', 'ponatinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'osimertinib',
+    rxCui: '1721560',
+    displayNameTr: 'Osimertinib',
+    displayNameEn: 'Osimertinib',
+    atcCodes: ['L01EB04'],
+    aliases: ['tagrisso', 'osimertinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'qt_prolonging_possible'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'erlotinib',
+    rxCui: '337525',
+    displayNameTr: 'Erlotinib',
+    displayNameEn: 'Erlotinib',
+    atcCodes: ['L01EB02'],
+    aliases: ['tarceva', 'ertinob', 'sevastra', 'erlotinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'cyp1a2_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'gefitinib',
+    rxCui: '328134',
+    displayNameTr: 'Gefitinib',
+    displayNameEn: 'Gefitinib',
+    atcCodes: ['L01EB01'],
+    aliases: ['iressa', 'gefira', 'gefitinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'cyp2d6_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'afatinib',
+    rxCui: '1430438',
+    displayNameTr: 'Afatinib',
+    displayNameEn: 'Afatinib',
+    atcCodes: ['L01EB03'],
+    aliases: ['giotrif', 'afatinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'pgp_substrate'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'crizotinib',
+    rxCui: '1148495',
+    displayNameTr: 'Krizotinib',
+    displayNameEn: 'Crizotinib',
+    atcCodes: ['L01ED01'],
+    aliases: ['xalkori', 'krizotinib', 'crizotinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'cyp3a4_moderate_inhibitor', 'qt_prolonging_known', 'bradycardia_agent'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'alectinib',
+    rxCui: '1727455',
+    displayNameTr: 'Alektinib',
+    displayNameEn: 'Alectinib',
+    atcCodes: ['L01ED03'],
+    aliases: ['alecensa', 'alektinib', 'alectinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'bradycardia_agent'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'ibrutinib',
+    rxCui: '1442981',
+    displayNameTr: 'İbrutinib',
+    displayNameEn: 'Ibrutinib',
+    atcCodes: ['L01EL01'],
+    aliases: ['imbruvica', 'ibrutinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'bleeding_antiplatelet', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'acalabrutinib',
+    rxCui: '1986808',
+    displayNameTr: 'Akalabrutinib',
+    displayNameEn: 'Acalabrutinib',
+    atcCodes: ['L01EL02'],
+    aliases: ['calquence', 'akalabrutinib', 'acalabrutinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'bleeding_antiplatelet'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'venetoclax',
+    rxCui: '1747556',
+    displayNameTr: 'Venetoklaks',
+    displayNameEn: 'Venetoclax',
+    atcCodes: ['L01XX52'],
+    aliases: ['venclyxto', 'venetoklaks', 'venetoclax'],
+    drugClasses: ['oral_antineoplastic', 'cyp3a4_substrate', 'pgp_substrate', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'ribociclib',
+    rxCui: '1873916',
+    displayNameTr: 'Ribosiklib',
+    displayNameEn: 'Ribociclib',
+    atcCodes: ['L01EF02'],
+    aliases: ['kisqali', 'valamor', 'ribosiklib', 'ribociclib'],
+    drugClasses: ['oral_antineoplastic', 'cdk46_inhibitor', 'cyp3a4_substrate', 'cyp3a4_strong_inhibitor', 'qt_prolonging_known', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'palbociclib',
+    rxCui: '1601374',
+    displayNameTr: 'Palbosiklib',
+    displayNameEn: 'Palbociclib',
+    atcCodes: ['L01EF01'],
+    aliases: ['ibrance', 'paldibo', 'reampla', 'palbosiklib', 'palbociclib'],
+    drugClasses: ['oral_antineoplastic', 'cdk46_inhibitor', 'cyp3a4_substrate'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'abemaciclib',
+    rxCui: '1946825',
+    displayNameTr: 'Abemasiklib',
+    displayNameEn: 'Abemaciclib',
+    atcCodes: ['L01EF03'],
+    aliases: ['verzenios', 'yulareb', 'abemasiklib', 'abemaciclib'],
+    drugClasses: ['oral_antineoplastic', 'cdk46_inhibitor', 'cyp3a4_substrate'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'enzalutamide',
+    rxCui: '1307298',
+    displayNameTr: 'Enzalutamid',
+    displayNameEn: 'Enzalutamide',
+    atcCodes: ['L02BB04'],
+    aliases: ['xtandi', 'enzadre', 'enzalutamid', 'enzalutamide'],
+    drugClasses: ['oral_antineoplastic', 'antiandrogen', 'cyp3a4_strong_inducer', 'cyp2c9_moderate_inducer', 'cyp2c19_moderate_inducer', 'seizure_threshold_lowering'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'apalutamide',
+    rxCui: '1999574',
+    displayNameTr: 'Apalutamid',
+    displayNameEn: 'Apalutamide',
+    atcCodes: ['L02BB05'],
+    aliases: ['erleada', 'apalutamit', 'apalutamid', 'apalutamide'],
+    drugClasses: ['oral_antineoplastic', 'antiandrogen', 'cyp3a4_strong_inducer', 'cyp2c19_strong_inducer', 'pgp_inducer'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'olaparib',
+    rxCui: '1597582',
+    displayNameTr: 'Olaparib',
+    displayNameEn: 'Olaparib',
+    atcCodes: ['L01XK01'],
+    aliases: ['lynparza', 'olaparib'],
+    drugClasses: ['oral_antineoplastic', 'parp_inhibitor', 'cyp3a4_substrate'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'sorafenib',
+    rxCui: '495881',
+    displayNameTr: 'Sorafenib',
+    displayNameEn: 'Sorafenib',
+    atcCodes: ['L01EX02'],
+    aliases: ['nexavar', 'prokinib', 'sofexan', 'sorafenib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'qt_prolonging_possible'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'sunitinib',
+    rxCui: '357977',
+    displayNameTr: 'Sunitinib',
+    displayNameEn: 'Sunitinib',
+    atcCodes: ['L01EX01'],
+    aliases: ['sutent', 'suno', 'sunitinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate', 'qt_prolonging_possible'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'pazopanib',
+    rxCui: '714438',
+    displayNameTr: 'Pazopanib',
+    displayNameEn: 'Pazopanib',
+    atcCodes: ['L01EX03'],
+    aliases: ['votrient', 'vopazzi', 'pazopanib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'gastric_ph_dependent_tki', 'cyp3a4_substrate', 'qt_prolonging_possible'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'cabozantinib',
+    rxCui: '1363268',
+    displayNameTr: 'Kabozantinib',
+    displayNameEn: 'Cabozantinib',
+    atcCodes: ['L01EX07'],
+    aliases: ['cabometyx', 'kabozantinib', 'cabozantinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'lenvatinib',
+    rxCui: '1603296',
+    displayNameTr: 'Lenvatinib',
+    displayNameEn: 'Lenvatinib',
+    atcCodes: ['L01EX08'],
+    aliases: ['lenvima', 'lenvapem', 'lenvatinib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'qt_prolonging_possible'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'capecitabine',
+    rxCui: '194000',
+    displayNameTr: 'Kapesitabin',
+    displayNameEn: 'Capecitabine',
+    atcCodes: ['L01BC06'],
+    aliases: ['xeloda', 'capetabin', 'kapeda', 'kapesitabin', 'capecitabine'],
+    drugClasses: ['oral_antineoplastic', 'fluoropyrimidine', 'cyp2c9_moderate_inhibitor', 'warfarin_capecitabine_hard_stop'],
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'regorafenib',
+    rxCui: '1312397',
+    displayNameTr: 'Regorafenib',
+    displayNameEn: 'Regorafenib',
+    atcCodes: ['L01EX05'],
+    aliases: ['stivarga', 'regorafenib'],
+    drugClasses: ['oral_antineoplastic', 'tki', 'cyp3a4_substrate'],
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'ruxolitinib',
+    rxCui: '1193326',
+    displayNameTr: 'Ruksolitinib',
+    displayNameEn: 'Ruxolitinib',
+    atcCodes: ['L01EJ01'],
+    aliases: ['jakavi', 'ruksolitinib', 'ruxolitinib'],
+    drugClasses: ['oral_antineoplastic', 'jak_inhibitor', 'cyp3a4_substrate'],
+    substrateSensitivity: 'moderate_sensitive',
+    pediatricHighAlert: true
+  },
+
+  // --- 11. TRANSPLANT IMMUNOSUPPRESSANTS (FAZ 6; Pehlivanli 2022) ---
+  {
+    canonicalKey: 'everolimus',
+    rxCui: '141704',
+    displayNameTr: 'Everolimus',
+    displayNameEn: 'Everolimus',
+    atcCodes: ['L01EG02', 'L04AH02'],
+    aliases: ['afinitor', 'certican', 'evaxmus', 'everolimus'],
+    drugClasses: ['mtor_inhibitor', 'immunosuppressive', 'oral_antineoplastic', 'cyp3a4_substrate', 'pgp_substrate', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'sirolimus',
+    rxCui: '35302',
+    displayNameTr: 'Sirolimus',
+    displayNameEn: 'Sirolimus',
+    atcCodes: ['L04AH01'],
+    aliases: ['rapamune', 'sirolimus', 'rapamisin'],
+    drugClasses: ['mtor_inhibitor', 'immunosuppressive', 'cyp3a4_substrate', 'pgp_substrate', 'narrow_therapeutic_index'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'mycophenolate',
+    rxCui: '7145',
+    displayNameTr: 'Mikofenolat',
+    displayNameEn: 'Mycophenolate',
+    atcCodes: ['L04AA06'],
+    aliases: ['cellcept', 'myfortic', 'celptu', 'mikotu', 'mikofenolat', 'mycophenolic acid', 'mycophenolate mofetil'],
+    drugClasses: ['immunosuppressive', 'chelation_target_oral', 'teratogenic_pregnancy_category_x_hard_stop'],
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+
+  // --- 12. HIV / HCV / ANTIVIRAL BOOSTERS (FAZ 6) ---
+  {
+    canonicalKey: 'efavirenz',
+    rxCui: '195085',
+    displayNameTr: 'Efavirenz',
+    displayNameEn: 'Efavirenz',
+    atcCodes: ['J05AG03'],
+    aliases: ['stocrin', 'sustiva', 'efavirenz'],
+    drugClasses: ['antiretroviral', 'nnrti', 'cyp3a4_moderate_inducer', 'cyp2b6_inducer', 'qt_prolonging_possible'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'dolutegravir',
+    rxCui: '1433868',
+    displayNameTr: 'Dolutegravir',
+    displayNameEn: 'Dolutegravir',
+    atcCodes: ['J05AJ03'],
+    aliases: ['tivicay', 'dolusev', 'dolutegravir'],
+    drugClasses: ['antiretroviral', 'integrase_inhibitor', 'chelation_target_oral', 'oct2_inhibitor'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'bictegravir',
+    rxCui: '1999660',
+    displayNameTr: 'Biktegravir',
+    displayNameEn: 'Bictegravir',
+    atcCodes: ['J05AJ04'],
+    aliases: ['biktarvy', 'biktegravir', 'bictegravir'],
+    drugClasses: ['antiretroviral', 'integrase_inhibitor', 'cyp3a4_substrate', 'chelation_target_oral', 'oct2_inhibitor'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'cobicistat',
+    rxCui: '1306284',
+    displayNameTr: 'Kobisistat',
+    displayNameEn: 'Cobicistat',
+    atcCodes: ['V03AX03'],
+    aliases: ['tybost', 'genvoya', 'stribild', 'kobisistat', 'cobicistat'],
+    drugClasses: ['antiretroviral', 'pk_booster', 'cyp3a4_strong_inhibitor', 'cyp2d6_weak_inhibitor', 'pgp_strong_inhibitor', 'pgp_inhibitor', 'oatp1b1_inhibitor'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'tenofovir',
+    rxCui: '300195',
+    displayNameTr: 'Tenofovir',
+    displayNameEn: 'Tenofovir Disoproxil',
+    atcCodes: ['J05AF07'],
+    aliases: ['viread', 'abavir', 'evasif', 'hiverac', 'truvada', 'tenofovir'],
+    drugClasses: ['antiretroviral', 'nrti', 'nephrotoxic'],
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'sofosbuvir',
+    rxCui: '1484911',
+    displayNameTr: 'Sofosbuvir',
+    displayNameEn: 'Sofosbuvir',
+    atcCodes: ['J05AP08', 'J05AP51', 'J05AP56'],
+    aliases: ['sovaldi', 'harvoni', 'vosevi', 'epclusa', 'sofosbuvir'],
+    drugClasses: ['hcv_direct_antiviral', 'pgp_substrate', 'amiodarone_bradycardia_hard_stop'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'glecaprevir',
+    rxCui: '1940635',
+    displayNameTr: 'Glekaprevir / Pibrentasvir',
+    displayNameEn: 'Glecaprevir',
+    atcCodes: ['J05AP57'],
+    aliases: ['maviret', 'glekaprevir', 'glecaprevir'],
+    drugClasses: ['hcv_direct_antiviral', 'pgp_inhibitor', 'oatp1b1_inhibitor', 'cyp3a4_substrate'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'nirmatrelvir',
+    rxCui: '2587892',
+    displayNameTr: 'Nirmatrelvir / Ritonavir (Paxlovid)',
+    displayNameEn: 'Nirmatrelvir',
+    atcCodes: ['J05AE30'],
+    aliases: ['paxlovid', 'nirmatrelvir'],
+    drugClasses: ['antiviral', 'cyp3a4_strong_inhibitor', 'pgp_strong_inhibitor', 'pgp_inhibitor'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'darunavir',
+    rxCui: '460132',
+    displayNameTr: 'Darunavir',
+    displayNameEn: 'Darunavir',
+    atcCodes: ['J05AE10'],
+    aliases: ['prezista', 'darunavir'],
+    drugClasses: ['antiretroviral', 'protease_inhibitor', 'cyp3a4_strong_inhibitor', 'cyp3a4_substrate'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'atazanavir',
+    rxCui: '343047',
+    displayNameTr: 'Atazanavir',
+    displayNameEn: 'Atazanavir',
+    atcCodes: ['J05AE08'],
+    aliases: ['reyataz', 'atazanavir'],
+    drugClasses: ['antiretroviral', 'protease_inhibitor', 'cyp3a4_strong_inhibitor', 'gastric_ph_dependent_tki'],
+    pediatricHighAlert: true
+  },
+  {
+    canonicalKey: 'lopinavir',
+    rxCui: '195088',
+    displayNameTr: 'Lopinavir / Ritonavir',
+    displayNameEn: 'Lopinavir',
+    atcCodes: ['J05AE06', 'J05AR10'],
+    aliases: ['kaletra', 'orvical', 'lopinavir'],
+    drugClasses: ['antiretroviral', 'protease_inhibitor', 'cyp3a4_strong_inhibitor', 'pgp_inhibitor', 'qt_prolonging_possible'],
+    pediatricHighAlert: true
+  },
+
+  // --- 13. PSYCHIATRY / FAERS SEROTONIN / ANTIPSYCHOTICS (FAZ 6; Xu 2025/2026) ---
+  {
+    canonicalKey: 'aripiprazole',
+    rxCui: '89013',
+    displayNameTr: 'Aripiprazol',
+    displayNameEn: 'Aripiprazole',
+    atcCodes: ['N05AX12'],
+    aliases: ['abilify', 'abizol', 'aripa', 'aripiprazol', 'aripiprazole'],
+    drugClasses: ['antipsychotic', 'cyp2d6_substrate', 'cyp3a4_substrate', 'qt_prolonging_possible', 'serotonergic'],
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'vortioxetine',
+    rxCui: '1455099',
+    displayNameTr: 'Vortioksetin',
+    displayNameEn: 'Vortioxetine',
+    atcCodes: ['N06AX26'],
+    aliases: ['brintellix', 'fonksera', 'sordena', 'vortioksetin', 'vortioxetine'],
+    drugClasses: ['antidepressant', 'serotonergic', 'bleeding_ssri_snri', 'cyp2d6_substrate'],
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'tapentadol',
+    rxCui: '787390',
+    displayNameTr: 'Tapentadol',
+    displayNameEn: 'Tapentadol',
+    atcCodes: ['N02AX06'],
+    aliases: ['palexia', 'nucynta', 'tapentadol'],
+    drugClasses: ['opioid', 'cns_depressant', 'serotonergic', 'seizure_threshold_lowering'],
+    isControlledSubstance: true,
+    pediatricHighAlert: true,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'mirtazapine',
+    rxCui: '15996',
+    displayNameTr: 'Mirtazapin',
+    displayNameEn: 'Mirtazapine',
+    atcCodes: ['N06AX11'],
+    aliases: ['remeron', 'mirtaron', 'redepra', 'mirtazapin', 'mirtazapine'],
+    drugClasses: ['antidepressant', 'serotonergic', 'cns_depressant', 'qt_prolonging_possible'],
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'clomipramine',
+    rxCui: '2597',
+    displayNameTr: 'Klomipramin',
+    displayNameEn: 'Clomipramine',
+    atcCodes: ['N06AA04'],
+    aliases: ['anafranil', 'klomipramin', 'clomipramine'],
+    drugClasses: ['tca', 'antidepressant', 'serotonergic', 'anticholinergic', 'cns_depressant', 'qt_prolonging_possible', 'seizure_threshold_lowering', 'cyp2d6_substrate', 'cyp2c19_substrate'],
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'paliperidone',
+    rxCui: '679314',
+    displayNameTr: 'Paliperidon',
+    displayNameEn: 'Paliperidone',
+    atcCodes: ['N05AX13'],
+    aliases: ['invega', 'xeplion', 'trevicta', 'byannli', 'paliperidon', 'paliperidone'],
+    drugClasses: ['antipsychotic', 'cns_depressant', 'qt_prolonging_possible'],
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'lurasidone',
+    rxCui: '1040028',
+    displayNameTr: 'Lurasidon',
+    displayNameEn: 'Lurasidone',
+    atcCodes: ['N05AE05'],
+    aliases: ['latuda', 'ledason', 'lurasidon', 'lurasidone'],
+    drugClasses: ['antipsychotic', 'cyp3a4_substrate', 'cns_depressant'],
+    substrateSensitivity: 'sensitive',
+    pediatricHighAlert: false,
+    boxedWarning: true
+  },
+  {
+    canonicalKey: 'amisulpride',
+    rxCui: '46303',
+    displayNameTr: 'Amisülprid',
+    displayNameEn: 'Amisulpride',
+    atcCodes: ['N05AL05'],
+    aliases: ['solian', 'paxiprid', 'amisulprid', 'amisulpride'],
+    drugClasses: ['antipsychotic', 'cns_depressant', 'qt_prolonging_known'],
+    pediatricHighAlert: false
+  },
+  {
+    canonicalKey: 'safinamide',
+    rxCui: '1922448',
+    displayNameTr: 'Safinamid',
+    displayNameEn: 'Safinamide',
+    atcCodes: ['N04BD03'],
+    aliases: ['xadago', 'safinamid', 'safinamide'],
+    drugClasses: ['maoi_activity', 'maob_inhibitor', 'serotonergic'],
     pediatricHighAlert: false
   }
 ];
